@@ -1,11 +1,13 @@
 /* ==========================================================================
    SHOOT & HIDE 3D - Three.js Engine + Progression + Web Audio (script.js)
+   Updated with Dying.fbx character & animation for both Player and Enemy
    ========================================================================== */
 
 (() => {
   "use strict";
 
   const STORAGE_KEY = "shoot_and_hide_3d_state_v1";
+  const DYING_MODEL_PATH = "./Dying.fbx";
 
   class SoundEngine {
     constructor() {
@@ -330,15 +332,144 @@
       this.menuEntered = false;
       this.battle = null;
 
-      // Three.js objects
+      // Three.js objects & cached Dying.fbx template
       this.scene = null;
       this.camera = null;
       this.renderer = null;
+      this.dyingTemplate = null;
+      this.dyingClip = null;
+      this.dyingLoadPromise = null;
 
       this.cacheDom();
       this.bindEvents();
       this.renderShopGrids();
+      this.loadDyingAsset();
       this.runLoadingSequence();
+    }
+
+    getFbxLoader() {
+      if (THREE.FBXLoader) return new THREE.FBXLoader();
+      if (window.FBXLoader) return new window.FBXLoader();
+      return null;
+    }
+
+    cloneCharacterRig(sourceGroup) {
+      if (THREE.SkeletonUtils && typeof THREE.SkeletonUtils.clone === "function") {
+        return THREE.SkeletonUtils.clone(sourceGroup);
+      }
+      if (window.SkeletonUtils && typeof window.SkeletonUtils.clone === "function") {
+        return window.SkeletonUtils.clone(sourceGroup);
+      }
+      return sourceGroup.clone(true);
+    }
+
+    loadDyingAsset() {
+      if (this.dyingLoadPromise) return this.dyingLoadPromise;
+      this.dyingLoadPromise = new Promise((resolve) => {
+        if (!window.THREE) {
+          resolve(null);
+          return;
+        }
+        const loader = this.getFbxLoader();
+        if (!loader) {
+          console.warn("FBXLoader not found on THREE/window; falling back to basic rig.");
+          resolve(null);
+          return;
+        }
+        loader.load(
+          DYING_MODEL_PATH,
+          (fbx) => {
+            fbx.scale.setScalar(0.015);
+            fbx.traverse((child) => {
+              if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+              }
+            });
+            this.dyingTemplate = fbx;
+            this.dyingClip = (fbx.animations && fbx.animations[0]) || null;
+            resolve({ model: this.dyingTemplate, clip: this.dyingClip });
+          },
+          undefined,
+          (err) => {
+            console.warn("Failed to load Dying.fbx:", err);
+            resolve(null);
+          }
+        );
+      });
+      return this.dyingLoadPromise;
+    }
+
+    createCharacterInstance(colorTintHex, positionVec, yawRotation = 0) {
+      const container = new THREE.Group();
+      let mixer = null;
+      let dyingAction = null;
+
+      if (this.dyingTemplate) {
+        const rig = this.cloneCharacterRig(this.dyingTemplate);
+        rig.rotation.y = yawRotation;
+        container.add(rig);
+
+        mixer = new THREE.AnimationMixer(rig);
+        if (this.dyingClip) {
+          dyingAction = mixer.clipAction(this.dyingClip);
+          dyingAction.setLoop(THREE.LoopOnce, 1);
+          dyingAction.clampWhenFinished = true;
+          dyingAction.stop();
+        }
+      } else {
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(0.9, 1.2, 0.55),
+          new THREE.MeshStandardMaterial({ color: colorTintHex })
+        );
+        body.position.y = 0.9;
+        body.castShadow = true;
+        container.add(body);
+
+        const head = new THREE.Mesh(
+          new THREE.BoxGeometry(0.62, 0.62, 0.62),
+          new THREE.MeshStandardMaterial({ color: 0xffcc99 })
+        );
+        head.position.y = 1.85;
+        head.castShadow = true;
+        container.add(head);
+      }
+
+      container.position.copy(positionVec);
+      this.scene.add(container);
+
+      return {
+        group: container,
+        mixer,
+        dyingAction,
+        dyingStarted: false
+      };
+    }
+
+    triggerDyingAnimation(charObj, onComplete) {
+      if (!charObj || charObj.dyingStarted) {
+        if (typeof onComplete === "function") onComplete();
+        return;
+      }
+      charObj.dyingStarted = true;
+
+      if (charObj.mixer && charObj.dyingAction) {
+        charObj.dyingAction.reset();
+        charObj.dyingAction.setLoop(THREE.LoopOnce, 1);
+        charObj.dyingAction.clampWhenFinished = true;
+        charObj.dyingAction.play();
+
+        const durationMs = Math.max(600, (charObj.dyingAction.getClip().duration || 1.5) * 1000);
+        setTimeout(() => {
+          if (typeof onComplete === "function") onComplete();
+        }, durationMs);
+      } else {
+        // Fallback fall rotation if no animation clip is present
+        charObj.group.rotation.x = -Math.PI / 2.2;
+        setTimeout(() => {
+          if (typeof onComplete === "function") onComplete();
+        }, 700);
+      }
     }
 
     loadState() {
@@ -503,7 +634,7 @@
     runLoadingSequence() {
       const steps = [
         { pct: 30, text: "INITIALIZING THREE.JS 3D..." },
-        { pct: 65, text: "BUILDING BEACH & ISLAND..." },
+        { pct: 65, text: "LOADING DYING.FBX & BEACH..." },
         { pct: 100, text: "READY!" }
       ];
       let idx = 0;
@@ -665,7 +796,7 @@
       const stats = this.getPlayerStats();
       const skin = this.getSelectedSkin();
       if (this.gearVisualPreview) this.gearVisualPreview.textContent = skin.emoji;
-      if (this.gearOverrideNote) this.gearOverrideNote.textContent = `${skin.name} skin • 3D Gear Active`;
+      if (this.gearOverrideNote) this.gearOverrideNote.textContent = `${skin.name} skin • Dying.fbx Rig Active`;
       if (this.gearTotalAtk) this.gearTotalAtk.textContent = String(stats.atk);
       if (this.gearTotalHp) this.gearTotalHp.textContent = String(stats.hp);
       if (this.gearBadgeCount) this.gearBadgeCount.textContent = String(this.state.gear.length);
@@ -810,7 +941,8 @@
       this.matchTimer = setTimeout(() => {
         if (this.findingBox) this.findingBox.classList.add("hidden");
         if (this.vsBox) this.vsBox.classList.remove("hidden");
-        this.matchTimer = setTimeout(() => {
+        this.matchTimer = setTimeout(async () => {
+          await this.loadDyingAsset();
           this.begin3DGameplay({ area, stats, skin, rival, enemyHp, enemyAtk });
         }, 1250);
       }, 1150);
@@ -885,52 +1017,9 @@
       palmCrown.position.set(1.2, 3.1, -16);
       this.scene.add(palmCrown);
 
-      // Build 3D Player Character (Body + Head + Rifle)
-      const playerGroup = new THREE.Group();
-      const body = new THREE.Mesh(
-        new THREE.BoxGeometry(0.9, 1.2, 0.55),
-        new THREE.MeshStandardMaterial({ color: skin.shirt })
-      );
-      body.position.y = 0.9;
-      body.castShadow = true;
-      playerGroup.add(body);
-
-      const head = new THREE.Mesh(
-        new THREE.BoxGeometry(0.62, 0.62, 0.62),
-        new THREE.MeshStandardMaterial({ color: 0xffcc99 })
-      );
-      head.position.y = 1.85;
-      head.castShadow = true;
-      playerGroup.add(head);
-
-      const legs = new THREE.Mesh(
-        new THREE.BoxGeometry(0.75, 0.6, 0.5),
-        new THREE.MeshStandardMaterial({ color: skin.pants })
-      );
-      legs.position.y = 0.3;
-      playerGroup.add(legs);
-
-      playerGroup.position.set(0, 0, 4.5);
-      this.scene.add(playerGroup);
-
-      // Build 3D Enemy Character on Island
-      const enemyGroup = new THREE.Group();
-      const eBody = new THREE.Mesh(
-        new THREE.BoxGeometry(0.95, 1.3, 0.6),
-        new THREE.MeshStandardMaterial({ color: 0x37474f })
-      );
-      eBody.position.y = 0.95;
-      enemyGroup.add(eBody);
-
-      const eHead = new THREE.Mesh(
-        new THREE.BoxGeometry(0.65, 0.65, 0.65),
-        new THREE.MeshStandardMaterial({ color: 0xf5cba7 })
-      );
-      eHead.position.y = 1.9;
-      enemyGroup.add(eHead);
-
-      enemyGroup.position.set(0, 0.4, -15.5);
-      this.scene.add(enemyGroup);
+      // Player & Enemy using the same Dying.fbx character rig
+      const playerChar = this.createCharacterInstance(skin.shirt, new THREE.Vector3(0, 0, 4.5), Math.PI);
+      const enemyChar = this.createCharacterInstance(0x37474f, new THREE.Vector3(0, 0.4, -15.5), 0);
 
       // Destructible 3D Brick Covers
       const brickMat = new THREE.MeshStandardMaterial({ color: 0x8d99ae, roughness: 0.8 });
@@ -976,8 +1065,10 @@
       this.scene.add(medMesh);
 
       return {
-        playerGroup,
-        enemyGroup,
+        playerChar,
+        enemyChar,
+        playerGroup: playerChar.group,
+        enemyGroup: enemyChar.group,
         covers3D,
         barrelMesh,
         barrelIntact: true,
@@ -1058,7 +1149,7 @@
         if (this.renderer && this.scene && this.camera) {
           this.renderer.render(this.scene, this.camera);
         }
-        if (this.battle && this.battle.phase !== "ENDED") {
+        if (this.battle && !this.battle.matchFinished) {
           this.animFrameId = requestAnimationFrame(loop);
         }
       };
@@ -1067,7 +1158,7 @@
 
     setPhase(newPhase) {
       const b = this.battle;
-      if (!b) return;
+      if (!b || b.phase === "ENDED") return;
       b.phase = newPhase;
       b.phaseTimer = 0;
 
@@ -1105,7 +1196,6 @@
       b.ammo -= 1;
       this.sound.playSniperShot();
 
-      // Compare camera aim yaw/pitch with enemy and red barrel
       const ex = b.g3d.enemyGroup.position.x;
       const targetYaw = -ex * 0.055;
       const hitEnemy = Math.abs(b.aimYaw - targetYaw) < 0.055 && Math.abs(b.aimPitch) < 0.09;
@@ -1132,7 +1222,14 @@
       }
 
       this.syncBattleHud();
-      if (b.enemyHp <= 0) return this.finishMatch(true);
+
+      if (b.enemyHp <= 0) {
+        b.phase = "ENDED";
+        if (this.scopeOverlay3D) this.scopeOverlay3D.style.display = "none";
+        this.triggerDyingAnimation(b.g3d.enemyChar, () => this.finishMatch(true));
+        return;
+      }
+
       if (b.ammo <= 0) {
         setTimeout(() => {
           if (this.battle && this.battle.phase === "PLAYER_SHOOT") this.setPhase("ENEMY_SHOOT");
@@ -1142,8 +1239,15 @@
 
     update3DBattle(dt) {
       const b = this.battle;
-      if (!b || b.phase === "ENDED" || !b.g3d || !this.camera) return;
-      b.phaseTimer += dt;
+      if (!b || b.matchFinished || !b.g3d || !this.camera) return;
+
+      // Advance Dying.fbx animation mixers even during death fall
+      if (b.g3d.playerChar && b.g3d.playerChar.mixer) {
+        b.g3d.playerChar.mixer.update(dt);
+      }
+      if (b.g3d.enemyChar && b.g3d.enemyChar.mixer) {
+        b.g3d.enemyChar.mixer.update(dt);
+      }
 
       // Update 3D debris
       b.g3d.debris.forEach((d) => {
@@ -1161,25 +1265,31 @@
         return true;
       });
 
-      // Enemy strafes on distant island
-      b.enemyX += b.enemyDir * 2.2 * dt;
-      if (b.enemyX > 3.2) { b.enemyX = 3.2; b.enemyDir = -1; }
-      if (b.enemyX < -3.2) { b.enemyX = -3.2; b.enemyDir = 1; }
-      b.g3d.enemyGroup.position.x = b.enemyX;
+      if (b.phase === "ENDED") return;
+
+      b.phaseTimer += dt;
+
+      // Enemy strafes on distant island while alive
+      if (!b.g3d.enemyChar.dyingStarted) {
+        b.enemyX += b.enemyDir * 2.2 * dt;
+        if (b.enemyX > 3.2) { b.enemyX = 3.2; b.enemyDir = -1; }
+        if (b.enemyX < -3.2) { b.enemyX = -3.2; b.enemyDir = 1; }
+        b.g3d.enemyGroup.position.x = b.enemyX;
+      }
 
       if (b.phase === "PLAYER_SHOOT") {
-        // Sniper scope camera view
         this.camera.position.set(0, 2.3, 6.2);
         this.camera.lookAt(b.aimYaw * 36, 1.5 + b.aimPitch * 24, -15.5);
         if (b.phaseTimer > 9.5) this.setPhase("ENEMY_SHOOT");
       } else if (b.phase === "ENEMY_SHOOT") {
-        // Third-person hiding camera view
         this.camera.position.set(0, 6.2, 11.2);
         this.camera.lookAt(0, 1.0, -2.5);
 
         const pPos = b.g3d.playerGroup.position;
-        pPos.x = Math.max(-6.5, Math.min(6.5, pPos.x + b.joyDx * 5.2 * dt));
-        pPos.z = Math.max(-1.0, Math.min(6.5, pPos.z - b.joyDy * 5.2 * dt));
+        if (!b.g3d.playerChar.dyingStarted) {
+          pPos.x = Math.max(-6.5, Math.min(6.5, pPos.x + b.joyDx * 5.2 * dt));
+          pPos.z = Math.max(-1.0, Math.min(6.5, pPos.z - b.joyDy * 5.2 * dt));
+        }
 
         // Pickups
         if (!b.g3d.cashCollected && pPos.distanceTo(b.g3d.cashMesh.position) < 1.5) {
@@ -1207,7 +1317,6 @@
         b.enemyCooldown -= dt;
         if (b.enemyCooldown <= 0) {
           b.enemyCooldown = 1.25;
-          // Check if a standing 3D brick wall is between enemy and player
           const blockedByWall = b.g3d.covers3D.find(
             (c) => c.hp > 0 && Math.abs(c.mesh.position.x - pPos.x) < 1.35 && pPos.z > c.mesh.position.z
           );
@@ -1226,7 +1335,13 @@
             this.spawn3DDebris(pPos, 0xff5252);
             this.showShotCallout(`HIT! -${dmg} HP`);
             this.syncBattleHud();
-            if (b.playerHp <= 0) return this.finishMatch(false);
+
+            if (b.playerHp <= 0) {
+              b.phase = "ENDED";
+              if (b.g3d.laserLine) b.g3d.laserLine.visible = false;
+              this.triggerDyingAnimation(b.g3d.playerChar, () => this.finishMatch(false));
+              return;
+            }
           }
         }
 
@@ -1258,7 +1373,8 @@
 
     finishMatch(won) {
       const b = this.battle;
-      if (!b || b.phase === "ENDED") return;
+      if (!b || b.matchFinished) return;
+      b.matchFinished = true;
       b.phase = "ENDED";
       cancelAnimationFrame(this.animFrameId);
       if (this.scopeOverlay3D) this.scopeOverlay3D.style.display = "none";
@@ -1428,7 +1544,10 @@
 
       if (this.quitMatchBtn) {
         this.quitMatchBtn.addEventListener("click", () => {
-          if (this.battle) this.battle.phase = "ENDED";
+          if (this.battle) {
+            this.battle.phase = "ENDED";
+            this.battle.matchFinished = true;
+          }
           cancelAnimationFrame(this.animFrameId);
           this.showScreen("menu");
         });
@@ -1436,7 +1555,6 @@
 
       if (this.fireShotBtn) this.fireShotBtn.addEventListener("click", () => this.firePlayerShot());
 
-      // Swipe aiming in 3D scope
       if (this.threeHost) {
         this.threeHost.addEventListener("pointerdown", (e) => {
           const b = this.battle;
@@ -1463,7 +1581,6 @@
         if (this.battle) this.battle.draggingAim = false;
       });
 
-      // Joystick for hiding mode
       let joyActive = false;
       const maxJoy = 34;
 
