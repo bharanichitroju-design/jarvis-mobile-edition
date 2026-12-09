@@ -1,6 +1,6 @@
 /* ==========================================================================
-   SHOOT & HIDE - Stylesheet (style.css)
-   Mobile Portrait First + Holiday/Winter Theme + Tactical HUD & Scope
+   SHOOT & HIDE 3D - Stylesheet (style.css)
+   Mobile Portrait First + 3D Character / Dying Animation HUD & Scope
    ========================================================================== */
 
 :root {
@@ -257,7 +257,6 @@ body {
 .cash-pill .pill-icon { color: #66bb6a; }
 .gem-pill .pill-icon { color: #ce93d8; }
 
-/* Tab Panels */
 .tab-panel {
   display: none;
   flex: 1;
@@ -421,7 +420,6 @@ body {
   cursor: pointer;
 }
 
-/* Center Area Stage */
 .area-stage {
   background: var(--bg-card);
   border: 1px solid rgba(255, 255, 255, 0.15);
@@ -492,7 +490,6 @@ body {
   font-size: 28px;
 }
 
-/* Upgrade Widget */
 .weapon-upgrade-widget {
   background: #151b22;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -1095,10 +1092,20 @@ body {
 }
 
 /* ==========================================================================
-   4. GAMEPLAY SCREEN
+   4. GAMEPLAY SCREEN (3D Dying Animation + Hit Feedback)
    ========================================================================== */
 .gameplay-screen {
   background: #38bdf8;
+}
+
+.gameplay-screen.hit-flash {
+  animation: screenHitPulse 0.34s ease-out;
+}
+
+@keyframes screenHitPulse {
+  0% { box-shadow: inset 0 0 0 12px rgba(229, 57, 53, 0.85); }
+  55% { box-shadow: inset 0 0 0 6px rgba(255, 82, 82, 0.45); }
+  100% { box-shadow: inset 0 0 0 0 rgba(229, 57, 53, 0); }
 }
 
 .game-canvas {
@@ -1243,6 +1250,12 @@ body {
   font-weight: 900;
   letter-spacing: 0.8px;
   pointer-events: none;
+  animation: calloutPop 0.22s ease-out;
+}
+
+@keyframes calloutPop {
+  0% { transform: translateX(-50%) scale(0.82); opacity: 0.4; }
+  100% { transform: translateX(-50%) scale(1); opacity: 1; }
 }
 
 /* Shooting Mode Controls */
