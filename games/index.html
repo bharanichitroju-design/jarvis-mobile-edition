@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SHOOT &amp; HIDE</title>
+  <title>SHOOT &amp; HIDE 3D</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -25,13 +25,12 @@
         <div class="loading-bar-frame">
           <div id="loadingBarFill" class="loading-bar-fill"></div>
         </div>
-        <div id="loadingStatusText" class="loading-status">LOADING ASSETS...</div>
+        <div id="loadingStatusText" class="loading-status">LOADING 3D ENGINE...</div>
       </div>
     </section>
 
     <!-- 2. MAIN MENU SCREEN -->
     <section id="mainMenuScreen" class="screen menu-screen">
-      <!-- Top Resource & Trophy Bar -->
       <header class="top-hud">
         <div class="stat-pill trophy-pill">
           <span class="pill-icon">🏆</span>
@@ -71,7 +70,6 @@
         </div>
 
         <div class="battle-side-row">
-          <!-- Left Side Quick Cards -->
           <div class="side-stack left-stack">
             <button id="quickNoAdsBtn" class="side-card special-pink" type="button">
               <span class="side-badge">NO ADS</span>
@@ -91,7 +89,6 @@
             </div>
           </div>
 
-          <!-- Center Area Carousel Card -->
           <div class="area-stage">
             <div class="area-header">
               <span id="areaCodeLabel">📍 AREA 1</span>
@@ -131,7 +128,6 @@
             </div>
           </div>
 
-          <!-- Right Side Quick Cards -->
           <div class="side-stack right-stack">
             <button id="quickSantaBtn" class="side-card festive-red" type="button">
               <span class="side-badge">SANTA</span>
@@ -153,7 +149,6 @@
       <!-- Tab: SHOP -->
       <main id="tabShop" class="tab-panel shop-panel">
         <h2 class="section-banner">OFFERS &amp; SHOP</h2>
-
         <div class="offer-card bundle-santa">
           <div class="offer-ribbon">GREAT VALUE</div>
           <div class="offer-content">
@@ -165,7 +160,6 @@
             <button class="btn-buy-lime" data-buy-bundle="santa" data-price="1650" type="button">1650 INR</button>
           </div>
         </div>
-
         <div class="offer-card bundle-starter">
           <div class="offer-ribbon">GREAT VALUE</div>
           <div class="offer-content">
@@ -177,7 +171,6 @@
             <button class="btn-buy-lime" data-buy-bundle="starter" data-price="750" type="button">750 INR</button>
           </div>
         </div>
-
         <div class="offer-card bundle-weapon">
           <div class="offer-ribbon">200% VALUE</div>
           <div class="offer-content">
@@ -189,7 +182,6 @@
             <button class="btn-buy-lime" data-buy-bundle="weapon" data-price="550" type="button">550 INR</button>
           </div>
         </div>
-
         <div class="offer-card bundle-noads">
           <div class="offer-ribbon">BEST OFFER</div>
           <div class="offer-content">
@@ -255,12 +247,10 @@
             <button class="gear-slot" data-slot="vest" type="button">🦺<span>Vest</span></button>
             <button class="gear-slot active-slot" data-slot="pants" type="button">🩳<span>Pants</span></button>
           </div>
-
           <div class="gear-mannequin">
             <div id="gearVisualPreview" class="mannequin-render">🧑</div>
             <div id="gearOverrideNote" class="override-badge">Gear visible over skin</div>
           </div>
-
           <div class="gear-slots-right">
             <button class="gear-slot" data-slot="weapon" type="button">🔫<span>Weapon</span></button>
             <button class="gear-slot" data-slot="gloves" type="button">🧤<span>Gloves</span></button>
@@ -297,12 +287,10 @@
           <div id="skinPreviewTag" class="skin-rarity-tag">COMMON</div>
           <div id="skinVisualStage" class="skin-stage-art">🧑</div>
           <div id="skinPreviewName" class="skin-name-plate">Man</div>
-
           <div id="skinActionArea" class="skin-action-area">
             <button id="skinActionBtn" class="btn-skin-action" type="button">SELECTED</button>
           </div>
         </div>
-
         <div id="skinsGrid" class="skins-grid"></div>
       </main>
 
@@ -373,7 +361,6 @@
 
     <!-- 4. ACTIVE GAMEPLAY SCREEN -->
     <section id="gameplayScreen" class="screen gameplay-screen">
-      <!-- Top Health HUD -->
       <header class="battle-hud">
         <div class="hp-box player-hp-box">
           <div class="hp-top">
@@ -400,26 +387,34 @@
         </div>
       </header>
 
-      <!-- Phase Banner & Countdown -->
       <div id="phaseBanner" class="phase-banner">ENEMY IS HIDING</div>
       <div id="countdownBubble" class="countdown-bubble hidden">3</div>
       <div id="shotCalloutBanner" class="shot-callout hidden">BODY SHOT!</div>
 
-      <!-- Main Game Canvas -->
-      <canvas id="gameCanvas" class="game-canvas"></canvas>
+      <!-- Three.js 3D Canvas Container -->
+      <div id="threeCanvasHost" class="game-canvas" style="position:relative;width:100%;height:100%;"></div>
 
-      <!-- Shooting Mode: Swipe Hint & Fire Button -->
+      <!-- Sniper Scope Reticle Overlay (3D Aiming Phase) -->
+      <div id="scopeOverlay3D" style="display:none;pointer-events:none;position:fixed;inset:0;z-index:15;">
+        <div id="scopeRing3D" style="position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:220px;height:220px;border-radius:50%;border:3px solid rgba(255,255,255,0.85);box-shadow:0 0 0 9999px rgba(4,9,16,0.72), inset 0 0 24px rgba(0,0,0,0.85);">
+          <div style="position:absolute;left:0;right:0;top:50%;height:1.5px;background:rgba(255,255,255,0.65);"></div>
+          <div style="position:absolute;top:0;bottom:0;left:50%;width:1.5px;background:rgba(255,255,255,0.65);"></div>
+          <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:7px;height:7px;border-radius:50%;background:#ff1744;"></div>
+        </div>
+      </div>
+
+      <!-- Shooting Mode Controls -->
       <div id="shootingControls" class="shooting-controls hidden">
-        <div class="swipe-hint">👆 Drag / Swipe to aim • Release or tap FIRE</div>
+        <div class="swipe-hint">👆 Swipe 3D Scope to aim • Tap FIRE</div>
         <button id="fireShotBtn" class="btn-fire-scope" type="button">🎯 FIRE</button>
       </div>
 
-      <!-- Hiding Mode: Virtual Joystick -->
+      <!-- Hiding Mode Controls -->
       <div id="hidingControls" class="hiding-controls hidden">
         <div id="joystickZone" class="joystick-base">
           <div id="joystickKnob" class="joystick-knob"></div>
         </div>
-        <div class="hide-tip">🧱 Hide behind brick walls or sandbags!</div>
+        <div class="hide-tip">🧱 Hide behind 3D brick walls &amp; watch red laser!</div>
       </div>
 
       <button id="quitMatchBtn" class="quit-match-btn" type="button" title="Exit Match">✕</button>
@@ -452,10 +447,10 @@
       </div>
     </section>
 
-    <!-- Toast Notification -->
     <div id="toastBanner" class="toast-banner hidden"></div>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
