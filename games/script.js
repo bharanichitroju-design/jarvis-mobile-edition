@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SHOOT & HIDE 3D - Three.js + Dying.fbx Dual-Character Engine (script.js)
+   SHOOT & HIDE 3D - Three.js + Dying.fbx + Lakeside GLB Engine (script.js)
    ========================================================================== */
 
 (() => {
@@ -229,9 +229,9 @@
   }
 
   const AREAS = [
-    { id: "area_1", code: "AREA 1", name: "Beach", enemyScale: 1.0, rewardCash: 159, rewardTrophies: 102, skyColor: 0x6ec6ff },
-    { id: "area_2", code: "AREA 2", name: "Snow Outpost", enemyScale: 1.25, rewardCash: 240, rewardTrophies: 125, skyColor: 0x90caf9 },
-    { id: "area_3", code: "AREA 3", name: "Coastal Ruins", enemyScale: 1.55, rewardCash: 360, rewardTrophies: 150, skyColor: 0x4fc3f7 }
+    { id: "area_1", code: "AREA 1", name: "Lakeside", enemyScale: 1.0, rewardCash: 159, rewardTrophies: 102, skyColor: 0x6ec6ff },
+    { id: "area_2", code: "AREA 2", name: "Lakeside Outpost", enemyScale: 1.25, rewardCash: 240, rewardTrophies: 125, skyColor: 0x90caf9 },
+    { id: "area_3", code: "AREA 3", name: "Lakeside Ruins", enemyScale: 1.55, rewardCash: 360, rewardTrophies: 150, skyColor: 0x4fc3f7 }
   ];
 
   const SKINS_CATALOG = [
@@ -320,7 +320,6 @@
     };
   }
 
-  // Clone skeleton safely for multiple animated characters in Three.js
   function cloneSkinnedModel(source) {
     if (!source) return null;
     if (window.THREE && THREE.SkeletonUtils && typeof THREE.SkeletonUtils.clone === "function") {
@@ -371,10 +370,15 @@
       this.cachedFbxClip = null;
       this.fbxLoadPromise = null;
 
+      // Preloaded lakeside_-_exterior_scene.glb template
+      this.cachedLakesideScene = null;
+      this.lakesideLoadPromise = null;
+
       this.cacheDom();
       this.bindEvents();
       this.renderShopGrids();
       this.preloadDyingFbx();
+      this.preloadLakesideScene();
       this.runLoadingSequence();
     }
 
@@ -417,6 +421,37 @@
         );
       });
       return this.fbxLoadPromise;
+    }
+
+    preloadLakesideScene() {
+      if (this.lakesideLoadPromise) return this.lakesideLoadPromise;
+      this.lakesideLoadPromise = new Promise((resolve) => {
+        if (!window.THREE || !THREE.GLTFLoader) {
+          resolve(null);
+          return;
+        }
+        const loader = new THREE.GLTFLoader();
+        loader.load(
+          "lakeside_-_exterior_scene.glb",
+          (gltf) => {
+            const model = gltf.scene;
+            model.traverse((child) => {
+              if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+              }
+            });
+            this.cachedLakesideScene = model;
+            resolve(model);
+          },
+          undefined,
+          (err) => {
+            console.warn("Failed to load lakeside_-_exterior_scene.glb:", err);
+            resolve(null);
+          }
+        );
+      });
+      return this.lakesideLoadPromise;
     }
 
     loadState() {
@@ -581,7 +616,7 @@
     runLoadingSequence() {
       const steps = [
         { pct: 30, text: "INITIALIZING THREE.JS 3D..." },
-        { pct: 65, text: "LOADING DUAL DYING.FBX RIGS..." },
+        { pct: 65, text: "LOADING DYING.FBX & LAKESIDE GLB..." },
         { pct: 100, text: "READY!" }
       ];
       let idx = 0;
@@ -743,7 +778,7 @@
       const stats = this.getPlayerStats();
       const skin = this.getSelectedSkin();
       if (this.gearVisualPreview) this.gearVisualPreview.textContent = skin.emoji;
-      if (this.gearOverrideNote) this.gearOverrideNote.textContent = `${skin.name} skin • Dual 3D Dying.fbx Active`;
+      if (this.gearOverrideNote) this.gearOverrideNote.textContent = `${skin.name} skin • Dual 3D Dying.fbx + Lakeside GLB`;
       if (this.gearTotalAtk) this.gearTotalAtk.textContent = String(stats.atk);
       if (this.gearTotalHp) this.gearTotalHp.textContent = String(stats.hp);
       if (this.gearBadgeCount) this.gearBadgeCount.textContent = String(this.state.gear.length);
@@ -894,6 +929,36 @@
       }, 1150);
     }
 
+    attachLakesideEnvironment(targetScene, g3d) {
+      const applyModel = (sourceModel) => {
+        if (!sourceModel || !this.scene || !this.battle || this.battle.g3d !== g3d) return;
+        if (g3d.lakesideMesh) {
+          this.scene.remove(g3d.lakesideMesh);
+          g3d.lakesideMesh = null;
+        }
+        const envModel = sourceModel.clone(true);
+        // Adjust position & scale to match battlefield between player (z = 4.5) and enemy (z = -13.5)
+        envModel.position.set(0, -0.4, -4.5);
+        envModel.scale.set(1.2, 1.2, 1.2);
+        envModel.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+        this.scene.add(envModel);
+        g3d.lakesideMesh = envModel;
+      };
+
+      if (this.cachedLakesideScene) {
+        applyModel(this.cachedLakesideScene);
+      } else {
+        this.preloadLakesideScene().then((model) => {
+          if (model) applyModel(model);
+        });
+      }
+    }
+
     initThreeScene(area) {
       if (!window.THREE || !this.threeHost) return null;
       this.threeHost.innerHTML = "";
@@ -903,9 +968,9 @@
 
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(area.skyColor);
-      this.scene.fog = new THREE.Fog(area.skyColor, 18, 55);
+      this.scene.fog = new THREE.Fog(area.skyColor, 22, 70);
 
-      this.camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 100);
+      this.camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 140);
       this.camera.position.set(0, 5.8, 11.2);
       this.camera.lookAt(0, 1, -3);
 
@@ -915,49 +980,12 @@
       this.renderer.shadowMap.enabled = true;
       this.threeHost.appendChild(this.renderer.domElement);
 
-      const hemi = new THREE.HemisphereLight(0xffffff, 0xd4a373, 1.05);
+      const hemi = new THREE.HemisphereLight(0xffffff, 0xd4a373, 1.15);
       this.scene.add(hemi);
-      const dir = new THREE.DirectionalLight(0xfff5e4, 1.2);
+      const dir = new THREE.DirectionalLight(0xfff5e4, 1.3);
       dir.position.set(8, 14, 10);
       dir.castShadow = true;
       this.scene.add(dir);
-
-      const sea = new THREE.Mesh(
-        new THREE.PlaneGeometry(90, 70),
-        new THREE.MeshStandardMaterial({ color: 0x0288d1, roughness: 0.35 })
-      );
-      sea.rotation.x = -Math.PI / 2;
-      sea.position.set(0, -0.2, -14);
-      this.scene.add(sea);
-
-      const sand = new THREE.Mesh(
-        new THREE.BoxGeometry(22, 0.6, 16),
-        new THREE.MeshStandardMaterial({ color: 0xf4d58d, roughness: 0.9 })
-      );
-      sand.position.set(0, -0.3, 2);
-      sand.receiveShadow = true;
-      this.scene.add(sand);
-
-      const island = new THREE.Mesh(
-        new THREE.CylinderGeometry(3.8, 4.8, 1.2, 18),
-        new THREE.MeshStandardMaterial({ color: 0xe9c46a })
-      );
-      island.position.set(0, -0.2, -14);
-      this.scene.add(island);
-
-      const palmTrunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.28, 3.2, 8),
-        new THREE.MeshStandardMaterial({ color: 0x6d4c41 })
-      );
-      palmTrunk.position.set(2.4, 1.2, -14.8);
-      this.scene.add(palmTrunk);
-
-      const palmCrown = new THREE.Mesh(
-        new THREE.ConeGeometry(1.6, 1.4, 7),
-        new THREE.MeshStandardMaterial({ color: 0x2e7d32 })
-      );
-      palmCrown.position.set(2.4, 3.1, -14.8);
-      this.scene.add(palmCrown);
 
       // Player Root Group (Hosts Dying.fbx)
       const playerGroup = new THREE.Group();
@@ -966,10 +994,12 @@
 
       // Opposite Player / Enemy Root Group (Also Hosts Dying.fbx)
       const enemyGroup = new THREE.Group();
-      enemyGroup.position.set(0, 0.4, -13.5);
+      enemyGroup.position.set(0, 0.2, -13.5);
       this.scene.add(enemyGroup);
 
       const g3d = {
+        lakesideMesh: null,
+
         playerGroup,
         playerRig: null,
         playerMixer: null,
@@ -1037,10 +1067,8 @@
         const rig = cloneSkinnedModel(this.cachedFbxModel);
         if (!rig) return null;
 
-        // Player faces toward enemy (-Z -> yaw PI); Enemy faces toward player (+Z -> yaw 0)
         rig.rotation.y = isEnemy ? 0 : Math.PI;
 
-        // Give opposite player a distinct tint so both characters are clearly distinguishable
         if (isEnemy) {
           rig.traverse((child) => {
             if (child.isMesh && child.material) {
@@ -1105,16 +1133,16 @@
         return { mesh, hp: 60 };
       });
 
-      // Explosive Red TNT Barrel on Island
+      // Explosive Red TNT Barrel
       const barrelMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(0.55, 0.55, 1.35, 14),
         new THREE.MeshStandardMaterial({ color: 0xd32f2f })
       );
-      barrelMesh.position.set(2.2, 1.0, -13.2);
+      barrelMesh.position.set(2.2, 0.85, -13.2);
       this.scene.add(barrelMesh);
       g3d.barrelMesh = barrelMesh;
 
-      // Enemy Laser Line & Aim Target Dot (tracks enemy's current aim point, NOT stuck to player)
+      // Enemy Laser Line & Aim Target Dot
       const laserGeo = new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(0, 1.5, -13.5),
         new THREE.Vector3(0, 1.0, 2.0)
@@ -1149,6 +1177,8 @@
       medMesh.position.set(2.4, 0.25, 3.2);
       this.scene.add(medMesh);
       g3d.medMesh = medMesh;
+
+      this.attachLakesideEnvironment(this.scene, g3d);
 
       return g3d;
     }
@@ -1239,7 +1269,7 @@
       this.battle = {
         area,
         round: 1,
-        phase: "PLAYER_SHOOT", // "PLAYER_SHOOT" | "ENEMY_SHOOT" | "KNOCKDOWN_TRANSITION" | "FINAL_DYING" | "ENDED"
+        phase: "PLAYER_SHOOT",
         phaseTimer: 0,
         transitionTimer: 0,
         pendingWinAfterFinalDeath: false,
@@ -1268,7 +1298,6 @@
         enemyX: 0,
         enemyDir: 1,
 
-        // Enemy laser aim state (sweeps across field so player can dodge)
         laserSweepAngle: 0,
         laserSweepDir: 1,
         laserCheckCooldown: 0.65,
@@ -1313,7 +1342,6 @@
       b.phaseTimer = 0;
 
       if (newPhase === "PLAYER_SHOOT") {
-        // Stand both characters back up cleanly at start of turn
         this.resetCharacterPose("player");
         this.resetCharacterPose("enemy");
 
@@ -1363,7 +1391,6 @@
       }, 950);
     }
 
-    // Handle first-bullet knockdown + stand-up + turn switch or final death
     handleCharacterShotHit(victim, damage, calloutPrefix = "HIT") {
       const b = this.battle;
       if (!b || !b.g3d) return;
@@ -1390,7 +1417,6 @@
           return;
         }
 
-        // First bullet hit: fall down -> stand up -> switch turn to ENEMY_SHOOT
         this.showShotCallout(`${calloutPrefix}! -${damage} HP (CHANCES LEFT: ${b.enemyChances})`);
         b.phase = "KNOCKDOWN_TRANSITION";
         b.transitionTimer = 0;
@@ -1423,7 +1449,6 @@
           return;
         }
 
-        // First bullet hit: fall down -> stand up -> switch turn to PLAYER_SHOOT
         this.showShotCallout(`${calloutPrefix}! -${damage} HP (CHANCES LEFT: ${b.playerChances})`);
         b.phase = "KNOCKDOWN_TRANSITION";
         b.transitionTimer = 0;
@@ -1480,7 +1505,6 @@
       if (!b || b.phase === "ENDED" || !b.g3d || !this.camera) return;
       b.phaseTimer += dt;
 
-      // Advance both players' Dying.fbx AnimationMixers every frame
       if (b.g3d.playerMixer && b.g3d.playerDyingPlaying) {
         b.g3d.playerMixer.update(dt);
       }
@@ -1488,7 +1512,6 @@
         b.g3d.enemyMixer.update(dt);
       }
 
-      // Update 3D debris
       b.g3d.debris.forEach((d) => {
         d.mesh.position.x += d.vx * dt;
         d.mesh.position.y += d.vy * dt;
@@ -1504,14 +1527,12 @@
         return true;
       });
 
-      // Keep Player Aim Arrow aligned with player & aimYaw/aimPitch
       if (b.g3d.playerAimArrow) {
         const pPos = b.g3d.playerGroup.position;
         b.g3d.playerAimArrow.position.set(pPos.x, 1.35 + b.aimPitch * 4, pPos.z + 0.65);
         b.g3d.playerAimArrow.rotation.set(-b.aimPitch * 2.5, Math.PI - b.aimYaw * 1.4, 0);
       }
 
-      // Final Death Sequence: let Dying.fbx fall finish cleanly before Result screen
       if (b.phase === "FINAL_DYING") {
         b.transitionTimer += dt;
         const focusGroup = b.pendingWinAfterFinalDeath ? b.g3d.enemyGroup : b.g3d.playerGroup;
@@ -1523,7 +1544,6 @@
         return;
       }
 
-      // Knockdown Transition: character fell from first bullet, stands back up, then turn switches
       if (b.phase === "KNOCKDOWN_TRANSITION") {
         b.transitionTimer += dt;
         if (b.transitionTimer >= 1.35) {
@@ -1533,7 +1553,6 @@
         return;
       }
 
-      // Enemy strafes on island
       b.enemyX += b.enemyDir * 2.3 * dt;
       if (b.enemyX > 3.2) { b.enemyX = 3.2; b.enemyDir = -1; }
       if (b.enemyX < -3.2) { b.enemyX = -3.2; b.enemyDir = 1; }
@@ -1551,11 +1570,9 @@
 
         const pPos = b.g3d.playerGroup.position;
 
-        // Player movement via virtual joystick
         pPos.x = Math.max(-6.8, Math.min(6.8, pPos.x + b.joyDx * 5.6 * dt));
         pPos.z = Math.max(-1.0, Math.min(6.6, pPos.z - b.joyDy * 5.6 * dt));
 
-        // Pickups
         if (!b.g3d.cashCollected && pPos.distanceTo(b.g3d.cashMesh.position) < 1.5) {
           b.g3d.cashCollected = true;
           b.g3d.cashMesh.visible = false;
@@ -1572,7 +1589,6 @@
           this.syncBattleHud();
         }
 
-        // Enemy sweeps its laser aim across the field (NOT stuck to player)
         b.laserSweepAngle += b.laserSweepDir * 0.72 * dt;
         if (b.laserSweepAngle > 0.65) {
           b.laserSweepAngle = 0.65;
@@ -1586,13 +1602,11 @@
         const originY = 1.45;
         const originZ = b.g3d.enemyGroup.position.z;
 
-        // Compute world aim point along enemy's current yaw
         const aimDist = 18.0;
         let targetX = originX + Math.sin(b.laserSweepAngle) * aimDist;
         let targetZ = originZ + Math.cos(b.laserSweepAngle) * aimDist;
         let targetY = 1.05;
 
-        // Check if laser ray is blocked by an intact 3D brick cover
         const rayDirX = Math.sin(b.laserSweepAngle);
         const rayDirZ = Math.cos(b.laserSweepAngle);
 
@@ -1629,13 +1643,11 @@
           b.g3d.laserDot.position.set(targetX, targetY, targetZ);
         }
 
-        // Point Enemy Aim Arrow toward where the enemy is actually aiming
         if (b.g3d.enemyAimArrow) {
           b.g3d.enemyAimArrow.position.set(originX, 1.45, originZ + 0.95);
           b.g3d.enemyAimArrow.lookAt(targetX, 1.45, targetZ);
         }
 
-        // Check if enemy's current aim point lands on player (and isn't behind a cover)
         const distLaserToPlayerXZ = Math.hypot(targetX - pPos.x, targetZ - pPos.z);
         const playerBehindCover = b.g3d.covers3D.some(
           (c) => c.hp > 0 && Math.abs(c.mesh.position.x - pPos.x) < 1.35 && pPos.z > c.mesh.position.z
@@ -1660,7 +1672,6 @@
           }
         }
 
-        // If enemy turn timer expires without hitting player, switch back to PLAYER_SHOOT
         if (b.phaseTimer > 7.5) {
           b.round += 1;
           this.setPhase("PLAYER_SHOOT");
