@@ -18,15 +18,17 @@
 
     unlock() {
       if (this.muted) return;
-      if (!this.ctx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          this.ctx = new AudioCtx();
+      try {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
         }
-      }
-      if (this.ctx && this.ctx.state === "suspended") {
-        this.ctx.resume().catch(() => {});
-      }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+      } catch (_) {}
     }
 
     setMuted(muted) {
@@ -49,185 +51,196 @@
       if (this.muted) return;
       this.unlock();
       if (!this.ctx) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(640, now);
-      osc.frequency.exponentialRampToValueAtTime(320, now + 0.045);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.05);
+      try {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(640, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.045);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      } catch (_) {}
     }
 
     playSniperShot() {
       if (this.muted) return;
       this.unlock();
       if (!this.ctx) return;
-      const now = this.ctx.currentTime;
+      try {
+        const now = this.ctx.currentTime;
 
-      // Sharp crack noise burst
-      const noise = this.ctx.createBufferSource();
-      noise.buffer = this.createNoiseBuffer(0.28);
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.setValueAtTime(1600, now);
-      filter.frequency.exponentialRampToValueAtTime(260, now + 0.26);
-      filter.Q.value = 0.9;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.createNoiseBuffer(0.28);
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(1600, now);
+        filter.frequency.exponentialRampToValueAtTime(260, now + 0.26);
+        filter.Q.value = 0.9;
 
-      const nGain = this.ctx.createGain();
-      nGain.gain.setValueAtTime(0.45, now);
-      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+        const nGain = this.ctx.createGain();
+        nGain.gain.setValueAtTime(0.45, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
 
-      noise.connect(filter);
-      filter.connect(nGain);
-      nGain.connect(this.ctx.destination);
-      noise.start(now);
-      noise.stop(now + 0.28);
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(this.ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.28);
 
-      // Sub punch
-      const osc = this.ctx.createOscillator();
-      const oGain = this.ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(165, now);
-      osc.frequency.exponentialRampToValueAtTime(38, now + 0.19);
-      oGain.gain.setValueAtTime(0.4, now);
-      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-      osc.connect(oGain);
-      oGain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.21);
+        const osc = this.ctx.createOscillator();
+        const oGain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(165, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.19);
+        oGain.gain.setValueAtTime(0.4, now);
+        oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.connect(oGain);
+        oGain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.21);
 
-      // Bolt cycle metallic click after shot
-      setTimeout(() => this.playBoltCycle(), 240);
+        setTimeout(() => this.playBoltCycle(), 240);
+      } catch (_) {}
     }
 
     playBoltCycle() {
       if (this.muted || !this.ctx) return;
-      const now = this.ctx.currentTime;
-      [1150, 1680].forEach((freq, idx) => {
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        const t = now + idx * 0.065;
-        osc.type = "square";
-        osc.frequency.setValueAtTime(freq, t);
-        gain.gain.setValueAtTime(0.05, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.05);
-      });
+      try {
+        const now = this.ctx.currentTime;
+        [1150, 1680].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const t = now + idx * 0.065;
+          osc.type = "square";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.05, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.05);
+        });
+      } catch (_) {}
     }
 
     playExplosion() {
       if (this.muted) return;
       this.unlock();
       if (!this.ctx) return;
-      const now = this.ctx.currentTime;
+      try {
+        const now = this.ctx.currentTime;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.createNoiseBuffer(0.65);
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.setValueAtTime(680, now);
+        lp.frequency.exponentialRampToValueAtTime(75, now + 0.62);
 
-      const noise = this.ctx.createBufferSource();
-      noise.buffer = this.createNoiseBuffer(0.65);
-      const lp = this.ctx.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.setValueAtTime(680, now);
-      lp.frequency.exponentialRampToValueAtTime(75, now + 0.62);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.55, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.64);
 
-      const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.55, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.64);
-
-      noise.connect(lp);
-      lp.connect(gain);
-      gain.connect(this.ctx.destination);
-      noise.start(now);
-      noise.stop(now + 0.65);
+        noise.connect(lp);
+        lp.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.65);
+      } catch (_) {}
     }
 
     playBrickBreak() {
       if (this.muted) return;
       this.unlock();
       if (!this.ctx) return;
-      const now = this.ctx.currentTime;
+      try {
+        const now = this.ctx.currentTime;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.createNoiseBuffer(0.22);
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(920, now);
+        bp.Q.value = 1.6;
 
-      const noise = this.ctx.createBufferSource();
-      noise.buffer = this.createNoiseBuffer(0.22);
-      const bp = this.ctx.createBiquadFilter();
-      bp.type = "bandpass";
-      bp.frequency.setValueAtTime(920, now);
-      bp.Q.value = 1.6;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
 
-      const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.24, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-
-      noise.connect(bp);
-      bp.connect(gain);
-      gain.connect(this.ctx.destination);
-      noise.start(now);
-      noise.stop(now + 0.23);
+        noise.connect(bp);
+        bp.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.23);
+      } catch (_) {}
     }
 
     playPlayerHit() {
       if (this.muted) return;
       this.unlock();
       if (!this.ctx) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(190, now);
-      osc.frequency.exponentialRampToValueAtTime(62, now + 0.18);
-      gain.gain.setValueAtTime(0.26, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.2);
+      try {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(62, now + 0.18);
+        gain.gain.setValueAtTime(0.26, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      } catch (_) {}
     }
 
     playPickup() {
       if (this.muted) return;
       this.unlock();
       if (!this.ctx) return;
-      const now = this.ctx.currentTime;
-      [587.33, 880].forEach((freq, i) => {
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        const t = now + i * 0.07;
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, t);
-        gain.gain.setValueAtTime(0.12, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.13);
-      });
+      try {
+        const now = this.ctx.currentTime;
+        [587.33, 880].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const t = now + i * 0.07;
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.12, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.13);
+        });
+      } catch (_) {}
     }
 
     playVictory(isWin = true) {
       if (this.muted) return;
       this.unlock();
       if (!this.ctx) return;
-      const now = this.ctx.currentTime;
-      const notes = isWin ? [523.25, 659.25, 783.99, 1046.5] : [392.0, 349.23, 311.13, 261.63];
-      notes.forEach((freq, idx) => {
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        const t = now + idx * 0.11;
-        osc.type = isWin ? "triangle" : "sawtooth";
-        osc.frequency.setValueAtTime(freq, t);
-        gain.gain.setValueAtTime(0.14, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.24);
-      });
+      try {
+        const now = this.ctx.currentTime;
+        const notes = isWin ? [523.25, 659.25, 783.99, 1046.5] : [392.0, 349.23, 311.13, 261.63];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const t = now + idx * 0.11;
+          osc.type = isWin ? "triangle" : "sawtooth";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.14, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.24);
+        });
+      } catch (_) {}
     }
   }
 
@@ -284,7 +297,6 @@
     { gems: 3000, inr: 11100 }
   ];
 
-  // Progression & Cost Scaling Logic
   function getSkinUnlockCost(skin, index) {
     if (skin.baseUnlockCash <= 0) return 0;
     const rarityMult = RARITY_MULTIPLIER[skin.rarity] || 1;
@@ -342,9 +354,8 @@
       this.animFrameId = null;
       this.lastTimestamp = 0;
       this.toastTimer = null;
-
-      // Active match state
       this.battle = null;
+      this.menuEntered = false;
 
       this.cacheDom();
       this.bindEvents();
@@ -357,7 +368,14 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return createDefaultState();
         const parsed = JSON.parse(raw);
-        return { ...createDefaultState(), ...parsed };
+        const def = createDefaultState();
+        return {
+          ...def,
+          ...parsed,
+          gear: Array.isArray(parsed.gear) && parsed.gear.length ? parsed.gear : def.gear,
+          equipped: parsed.equipped && typeof parsed.equipped === "object" ? { ...def.equipped, ...parsed.equipped } : def.equipped,
+          unlockedSkinIds: Array.isArray(parsed.unlockedSkinIds) && parsed.unlockedSkinIds.length ? parsed.unlockedSkinIds : def.unlockedSkinIds
+        };
       } catch (_) {
         return createDefaultState();
       }
@@ -383,12 +401,10 @@
       this.soundToggleBtn = document.getElementById("soundToggleBtn");
       this.toastBanner = document.getElementById("toastBanner");
 
-      // Top HUD
       this.hudTrophies = document.getElementById("hudTrophies");
       this.hudCash = document.getElementById("hudCash");
       this.hudGems = document.getElementById("hudGems");
 
-      // Battle Tab
       this.menuPlayerAvatar = document.getElementById("menuPlayerAvatar");
       this.milestoneCurrent = document.getElementById("milestoneCurrent");
       this.milestoneTarget = document.getElementById("milestoneTarget");
@@ -405,13 +421,11 @@
       this.startMatchBtn = document.getElementById("startMatchBtn");
       this.nextAreaBtn = document.getElementById("nextAreaBtn");
 
-      // Shop Tab
       this.cashExchangeGrid = document.getElementById("cashExchangeGrid");
       this.gemPacksGrid = document.getElementById("gemPacksGrid");
       this.noAdsStatusText = document.getElementById("noAdsStatusText");
       this.buyNoAdsBtn = document.getElementById("buyNoAdsBtn");
 
-      // Gear Tab
       this.gearVisualPreview = document.getElementById("gearVisualPreview");
       this.gearOverrideNote = document.getElementById("gearOverrideNote");
       this.gearTotalAtk = document.getElementById("gearTotalAtk");
@@ -425,14 +439,12 @@
       this.gearInventoryList = document.getElementById("gearInventoryList");
       this.gearBadgeCount = document.getElementById("gearBadgeCount");
 
-      // Skins Tab
       this.skinPreviewTag = document.getElementById("skinPreviewTag");
       this.skinVisualStage = document.getElementById("skinVisualStage");
       this.skinPreviewName = document.getElementById("skinPreviewName");
       this.skinActionBtn = document.getElementById("skinActionBtn");
       this.skinsGrid = document.getElementById("skinsGrid");
 
-      // Matchmaking & VS
       this.findingBox = document.getElementById("findingBox");
       this.vsBox = document.getElementById("vsBox");
       this.cancelMatchmakingBtn = document.getElementById("cancelMatchmakingBtn");
@@ -447,9 +459,8 @@
       this.vsEnemyAtk = document.getElementById("vsEnemyAtk");
       this.vsEnemyHp = document.getElementById("vsEnemyHp");
 
-      // Gameplay HUD & Controls
       this.canvas = document.getElementById("gameCanvas");
-      this.ctx = this.canvas.getContext("2d");
+      this.ctx = this.canvas ? this.canvas.getContext("2d") : null;
       this.hudPlayerAvatar = document.getElementById("hudPlayerAvatar");
       this.hudPlayerName = document.getElementById("hudPlayerName");
       this.playerHpFill = document.getElementById("playerHpFill");
@@ -470,7 +481,6 @@
       this.joystickKnob = document.getElementById("joystickKnob");
       this.quitMatchBtn = document.getElementById("quitMatchBtn");
 
-      // Result Screen
       this.resultCelebrationArt = document.getElementById("resultCelebrationArt");
       this.resultTitle = document.getElementById("resultTitle");
       this.resultSubtitle = document.getElementById("resultSubtitle");
@@ -482,6 +492,7 @@
     }
 
     showToast(msg) {
+      if (!this.toastBanner) return;
       this.toastBanner.textContent = msg;
       this.toastBanner.classList.remove("hidden");
       clearTimeout(this.toastTimer);
@@ -491,10 +502,21 @@
     }
 
     showScreen(name) {
-      Object.values(this.screens).forEach((el) => el.classList.remove("active"));
+      Object.values(this.screens).forEach((el) => {
+        if (el) el.classList.remove("active");
+      });
       if (this.screens[name]) {
         this.screens[name].classList.add("active");
       }
+    }
+
+    enterMainMenuOnce() {
+      if (this.menuEntered) return;
+      this.menuEntered = true;
+      try {
+        this.syncAllUi();
+      } catch (_) {}
+      this.showScreen("menu");
     }
 
     runLoadingSequence() {
@@ -505,18 +527,22 @@
         { pct: 100, text: "READY!" }
       ];
       let idx = 0;
+
+      // Safety fallback so loading never hangs
+      const fallbackTimer = setTimeout(() => this.enterMainMenuOnce(), 1800);
+
       const tick = () => {
         if (idx >= steps.length) {
-          this.syncAllUi();
-          this.showScreen("menu");
+          clearTimeout(fallbackTimer);
+          this.enterMainMenuOnce();
           return;
         }
         const s = steps[idx++];
-        this.loadingBarFill.style.width = `${s.pct}%`;
-        this.loadingStatusText.textContent = s.text;
-        setTimeout(tick, 240);
+        if (this.loadingBarFill) this.loadingBarFill.style.width = `${s.pct}%`;
+        if (this.loadingStatusText) this.loadingStatusText.textContent = s.text;
+        setTimeout(tick, 220);
       };
-      setTimeout(tick, 180);
+      setTimeout(tick, 140);
     }
 
     /* ----------------------------------------------------------------------
@@ -529,7 +555,7 @@
 
     getPlayerStats() {
       let atk = 0;
-      let hp = 100; // Base HP before gear bonuses
+      let hp = 100;
       Object.values(this.state.equipped).forEach((itemId) => {
         const item = this.state.gear.find((g) => g.id === itemId);
         if (!item) return;
@@ -546,7 +572,6 @@
       return SKINS_CATALOG.find((s) => s.id === this.state.selectedSkinId) || SKINS_CATALOG[0];
     }
 
-    // Gear Overriding Skins: visible gear slots can layer over character skin
     getVisualAvatarComposite() {
       const skin = this.getSelectedSkin();
       const helmet = this.getEquippedItem("helmet");
@@ -571,43 +596,39 @@
        5. UI SYNC (BATTLE, SHOP, GEAR, SKINS)
        ---------------------------------------------------------------------- */
     syncAllUi() {
-      this.hudTrophies.textContent = String(this.state.trophies);
-      this.hudCash.textContent = formatCompactNumber(this.state.cash);
-      this.hudGems.textContent = String(this.state.gems);
+      if (this.hudTrophies) this.hudTrophies.textContent = String(this.state.trophies);
+      if (this.hudCash) this.hudCash.textContent = formatCompactNumber(this.state.cash);
+      if (this.hudGems) this.hudGems.textContent = String(this.state.gems);
 
       const avatar = this.getVisualAvatarComposite();
-      this.menuPlayerAvatar.textContent = avatar.emoji;
+      if (this.menuPlayerAvatar) this.menuPlayerAvatar.textContent = avatar.emoji;
 
-      // Trophy Milestone
       const target = Math.ceil((this.state.trophies + 1) / 500) * 500;
       const prevFloor = Math.max(0, target - 500);
       const pct = Math.min(100, Math.max(8, ((this.state.trophies - prevFloor) / (target - prevFloor)) * 100));
-      this.milestoneCurrent.textContent = String(this.state.trophies);
-      this.milestoneTarget.textContent = String(target);
-      this.milestoneFill.style.width = `${pct}%`;
-      this.rankName.textContent = this.state.trophies >= 1000 ? "VETERAN" : "ROOKIE I";
+      if (this.milestoneCurrent) this.milestoneCurrent.textContent = String(this.state.trophies);
+      if (this.milestoneTarget) this.milestoneTarget.textContent = String(target);
+      if (this.milestoneFill) this.milestoneFill.style.width = `${pct}%`;
+      if (this.rankName) this.rankName.textContent = this.state.trophies >= 1000 ? "VETERAN" : "ROOKIE I";
 
-      // Area
       const area = AREAS[this.state.areaIndex % AREAS.length];
-      this.areaCodeLabel.textContent = `📍 ${area.code}`;
-      this.areaNameLabel.textContent = area.name;
+      if (this.areaCodeLabel) this.areaCodeLabel.textContent = `📍 ${area.code}`;
+      if (this.areaNameLabel) this.areaNameLabel.textContent = area.name;
 
-      // Weapon Upgrade Card
       const gun = this.getEquippedItem("weapon");
       if (gun) {
         const gain = 6 + Math.floor(gun.level * 1.5);
         const cost = getGearUpgradeCost(gun);
-        this.equippedGunLevel.textContent = `LV ${gun.level}`;
-        this.equippedGunName.textContent = gun.name;
-        this.upgradeCurrentDmg.textContent = String(gun.atk);
-        this.upgradeGainDmg.textContent = `+${gain}`;
-        this.upgradeGunCost.textContent = String(cost);
+        if (this.equippedGunLevel) this.equippedGunLevel.textContent = `LV ${gun.level}`;
+        if (this.equippedGunName) this.equippedGunName.textContent = gun.name;
+        if (this.upgradeCurrentDmg) this.upgradeCurrentDmg.textContent = String(gun.atk);
+        if (this.upgradeGainDmg) this.upgradeGainDmg.textContent = `+${gain}`;
+        if (this.upgradeGunCost) this.upgradeGunCost.textContent = String(cost);
       }
 
-      // No Ads UI
       if (this.state.noAdsOwned) {
-        this.noAdsStatusText.textContent = "Purchased — Forced ads removed!";
-        this.buyNoAdsBtn.textContent = "OWNED";
+        if (this.noAdsStatusText) this.noAdsStatusText.textContent = "Purchased — Forced ads removed!";
+        if (this.buyNoAdsBtn) this.buyNoAdsBtn.textContent = "OWNED";
       }
 
       this.renderGearTab();
@@ -616,50 +637,54 @@
     }
 
     renderShopGrids() {
-      this.cashExchangeGrid.innerHTML = "";
-      CASH_EXCHANGE_PACKS.forEach((pack) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "shop-tile";
-        btn.innerHTML = `
-          <div class="tile-art">💵</div>
-          <div class="tile-title">${pack.cash}</div>
-          <div class="tile-cta">💎 ${pack.gems}</div>
-        `;
-        btn.addEventListener("click", () => {
-          this.sound.playUiClick();
-          if (this.state.gems < pack.gems) {
-            this.showToast("Not enough Gems!");
-            return;
-          }
-          this.state.gems -= pack.gems;
-          this.state.cash += pack.cash;
-          this.sound.playPickup();
-          this.showToast(`Exchanged +${pack.cash} Cash!`);
-          this.syncAllUi();
+      if (this.cashExchangeGrid) {
+        this.cashExchangeGrid.innerHTML = "";
+        CASH_EXCHANGE_PACKS.forEach((pack) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "shop-tile";
+          btn.innerHTML = `
+            <div class="tile-art">💵</div>
+            <div class="tile-title">${pack.cash}</div>
+            <div class="tile-cta">💎 ${pack.gems}</div>
+          `;
+          btn.addEventListener("click", () => {
+            this.sound.playUiClick();
+            if (this.state.gems < pack.gems) {
+              this.showToast("Not enough Gems!");
+              return;
+            }
+            this.state.gems -= pack.gems;
+            this.state.cash += pack.cash;
+            this.sound.playPickup();
+            this.showToast(`Exchanged +${pack.cash} Cash!`);
+            this.syncAllUi();
+          });
+          this.cashExchangeGrid.appendChild(btn);
         });
-        this.cashExchangeGrid.appendChild(btn);
-      });
+      }
 
-      this.gemPacksGrid.innerHTML = "";
-      GEM_PACKS.forEach((pack) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "shop-tile";
-        btn.innerHTML = `
-          <div class="tile-art">💎</div>
-          <div class="tile-title">${pack.gems}</div>
-          <div class="tile-cta">${pack.inr} INR</div>
-        `;
-        btn.addEventListener("click", () => {
-          this.sound.playUiClick();
-          this.state.gems += pack.gems;
-          this.sound.playPickup();
-          this.showToast(`Added +${pack.gems} Gems (Demo Pack)`);
-          this.syncAllUi();
+      if (this.gemPacksGrid) {
+        this.gemPacksGrid.innerHTML = "";
+        GEM_PACKS.forEach((pack) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "shop-tile";
+          btn.innerHTML = `
+            <div class="tile-art">💎</div>
+            <div class="tile-title">${pack.gems}</div>
+            <div class="tile-cta">${pack.inr} INR</div>
+          `;
+          btn.addEventListener("click", () => {
+            this.sound.playUiClick();
+            this.state.gems += pack.gems;
+            this.sound.playPickup();
+            this.showToast(`Added +${pack.gems} Gems (Demo Pack)`);
+            this.syncAllUi();
+          });
+          this.gemPacksGrid.appendChild(btn);
         });
-        this.gemPacksGrid.appendChild(btn);
-      });
+      }
     }
 
     openChest(tier) {
@@ -669,7 +694,6 @@
       this.state.cash += cashBonus;
       this.state.gems += gemBonus;
 
-      // Boost random equipped gear slightly
       const slots = Object.keys(this.state.equipped);
       const pickedSlot = slots[Math.floor(Math.random() * slots.length)];
       const item = this.getEquippedItem(pickedSlot);
@@ -722,11 +746,11 @@
     renderGearTab() {
       const stats = this.getPlayerStats();
       const comp = this.getVisualAvatarComposite();
-      this.gearVisualPreview.textContent = comp.emoji;
-      this.gearOverrideNote.textContent = comp.note;
-      this.gearTotalAtk.textContent = String(stats.atk);
-      this.gearTotalHp.textContent = String(stats.hp);
-      this.gearBadgeCount.textContent = String(this.state.gear.length);
+      if (this.gearVisualPreview) this.gearVisualPreview.textContent = comp.emoji;
+      if (this.gearOverrideNote) this.gearOverrideNote.textContent = comp.note;
+      if (this.gearTotalAtk) this.gearTotalAtk.textContent = String(stats.atk);
+      if (this.gearTotalHp) this.gearTotalHp.textContent = String(stats.hp);
+      if (this.gearBadgeCount) this.gearBadgeCount.textContent = String(this.state.gear.length);
 
       document.querySelectorAll(".gear-slot").forEach((btn) => {
         btn.classList.toggle("active-slot", btn.dataset.slot === this.state.activeGearSlot);
@@ -746,11 +770,12 @@
       if (selected) {
         this.state.selectedGearId = selected.id;
         const gain = selected.atk > 0 ? `ATK ${selected.atk} → +${6 + selected.level}` : `HP ${selected.hp} → +4`;
-        this.selectedGearTitle.textContent = `${selected.name} (LV ${selected.level}/${selected.maxLevel})`;
-        this.selectedGearStat.textContent = gain;
-        this.selectedGearCost.textContent = String(getGearUpgradeCost(selected));
+        if (this.selectedGearTitle) this.selectedGearTitle.textContent = `${selected.name} (LV ${selected.level}/${selected.maxLevel})`;
+        if (this.selectedGearStat) this.selectedGearStat.textContent = gain;
+        if (this.selectedGearCost) this.selectedGearCost.textContent = String(getGearUpgradeCost(selected));
       }
 
+      if (!this.gearInventoryList) return;
       this.gearInventoryList.innerHTML = "";
       filtered.forEach((item) => {
         const isEquipped = this.state.equipped[item.slot] === item.id;
@@ -787,20 +812,23 @@
       const isEquipped = this.state.selectedSkinId === skin.id;
       const unlockCost = getSkinUnlockCost(skin, previewIndex);
 
-      this.skinPreviewTag.textContent = skin.rarity.toUpperCase();
-      this.skinVisualStage.textContent = skin.emoji;
-      this.skinPreviewName.textContent = skin.name;
+      if (this.skinPreviewTag) this.skinPreviewTag.textContent = skin.rarity.toUpperCase();
+      if (this.skinVisualStage) this.skinVisualStage.textContent = skin.emoji;
+      if (this.skinPreviewName) this.skinPreviewName.textContent = skin.name;
 
-      this.skinActionBtn.classList.remove("is-selected");
-      if (isEquipped) {
-        this.skinActionBtn.textContent = "SELECTED";
-        this.skinActionBtn.classList.add("is-selected");
-      } else if (isUnlocked) {
-        this.skinActionBtn.textContent = "EQUIP SKIN";
-      } else {
-        this.skinActionBtn.textContent = `UNLOCK • 💵 ${formatCompactNumber(unlockCost)}`;
+      if (this.skinActionBtn) {
+        this.skinActionBtn.classList.remove("is-selected");
+        if (isEquipped) {
+          this.skinActionBtn.textContent = "SELECTED";
+          this.skinActionBtn.classList.add("is-selected");
+        } else if (isUnlocked) {
+          this.skinActionBtn.textContent = "EQUIP SKIN";
+        } else {
+          this.skinActionBtn.textContent = `UNLOCK • 💵 ${formatCompactNumber(unlockCost)}`;
+        }
       }
 
+      if (!this.skinsGrid) return;
       this.skinsGrid.innerHTML = "";
       SKINS_CATALOG.forEach((s, idx) => {
         const unlocked = this.state.unlockedSkinIds.includes(s.id);
@@ -861,8 +889,8 @@
     startMatchmaking() {
       this.sound.playUiClick();
       this.showScreen("matchmaking");
-      this.findingBox.classList.remove("hidden");
-      this.vsBox.classList.add("hidden");
+      if (this.findingBox) this.findingBox.classList.remove("hidden");
+      if (this.vsBox) this.vsBox.classList.add("hidden");
 
       const stats = this.getPlayerStats();
       const comp = this.getVisualAvatarComposite();
@@ -877,22 +905,22 @@
       const enemyHp = Math.round(rival.hp * area.enemyScale);
       const enemyAtk = Math.round(rival.atk * area.enemyScale);
 
-      this.vsPlayerAvatar.textContent = comp.emoji;
-      this.vsPlayerName.textContent = this.state.playerName;
-      this.vsPlayerTrophies.textContent = String(this.state.trophies);
-      this.vsPlayerAtk.textContent = String(stats.atk);
-      this.vsPlayerHp.textContent = String(stats.hp);
+      if (this.vsPlayerAvatar) this.vsPlayerAvatar.textContent = comp.emoji;
+      if (this.vsPlayerName) this.vsPlayerName.textContent = this.state.playerName;
+      if (this.vsPlayerTrophies) this.vsPlayerTrophies.textContent = String(this.state.trophies);
+      if (this.vsPlayerAtk) this.vsPlayerAtk.textContent = String(stats.atk);
+      if (this.vsPlayerHp) this.vsPlayerHp.textContent = String(stats.hp);
 
-      this.vsEnemyAvatar.textContent = rival.avatar;
-      this.vsEnemyName.textContent = rival.name;
-      this.vsEnemyTrophies.textContent = String(rival.trophies);
-      this.vsEnemyAtk.textContent = String(enemyAtk);
-      this.vsEnemyHp.textContent = String(enemyHp);
+      if (this.vsEnemyAvatar) this.vsEnemyAvatar.textContent = rival.avatar;
+      if (this.vsEnemyName) this.vsEnemyName.textContent = rival.name;
+      if (this.vsEnemyTrophies) this.vsEnemyTrophies.textContent = String(rival.trophies);
+      if (this.vsEnemyAtk) this.vsEnemyAtk.textContent = String(enemyAtk);
+      if (this.vsEnemyHp) this.vsEnemyHp.textContent = String(enemyHp);
 
       clearTimeout(this.matchTimer);
       this.matchTimer = setTimeout(() => {
-        this.findingBox.classList.add("hidden");
-        this.vsBox.classList.remove("hidden");
+        if (this.findingBox) this.findingBox.classList.add("hidden");
+        if (this.vsBox) this.vsBox.classList.remove("hidden");
         this.matchTimer = setTimeout(() => {
           this.beginGameplay({
             area,
@@ -911,15 +939,14 @@
       this.resizeCanvas();
       this.showScreen("gameplay");
 
-      const w = this.canvas.width;
-      const h = this.canvas.height;
+      const w = this.canvas ? this.canvas.width : 390;
+      const h = this.canvas ? this.canvas.height : 680;
 
       this.battle = {
         area: config.area,
         round: 1,
-        phase: "PLAYER_SHOOT", // "PLAYER_SHOOT" | "ENEMY_SHOOT" | "ENDED"
+        phase: "PLAYER_SHOOT",
         phaseTimer: 0,
-        countdownVal: 3,
         playerName: this.state.playerName,
         playerAvatar: config.playerAvatar,
         playerMaxHp: config.playerStats.hp,
@@ -932,34 +959,27 @@
         enemyAtk: config.enemyAtk,
         ammo: 3,
         maxAmmo: 3,
-        // Sniper scope coordinates (normalized 0..1)
         scopeX: 0.5,
         scopeY: 0.48,
         draggingScope: false,
         lastPointerX: 0,
         lastPointerY: 0,
         recoilOffset: 0,
-        // Enemy target position in scope view
         enemyTargetX: 0.5,
         enemyTargetY: 0.44,
         enemyMoveDir: 1,
-        // Hiding mode player position & joystick
         playerX: w * 0.5,
         playerY: h * 0.72,
         joyDx: 0,
         joyDy: 0,
-        enemyLaserAngle: 0,
         enemyFireCooldown: 0.65,
         enemyHesitateTimer: 0,
-        // Destructible brick covers
         covers: [
           { x: w * 0.22, y: h * 0.56, width: w * 0.18, height: 34, hp: 60, maxHp: 60 },
           { x: w * 0.5, y: h * 0.56, width: w * 0.18, height: 34, hp: 60, maxHp: 60 },
           { x: w * 0.78, y: h * 0.56, width: w * 0.18, height: 34, hp: 60, maxHp: 60 }
         ],
-        // Red explosive barrel in shooting view
         barrel: { x: 0.68, y: 0.52, intact: true },
-        // Field pickups (cash & medikit)
         pickups: [
           { id: "p_cash", type: "cash", x: w * 0.24, y: h * 0.78, value: 85, collected: false },
           { id: "p_med", type: "medkit", x: w * 0.76, y: h * 0.78, value: 28, collected: false }
@@ -969,10 +989,10 @@
         tracers: []
       };
 
-      this.hudPlayerAvatar.textContent = this.battle.playerAvatar;
-      this.hudPlayerName.textContent = this.battle.playerName;
-      this.hudEnemyAvatar.textContent = this.battle.enemyAvatar;
-      this.hudEnemyName.textContent = this.battle.enemyName;
+      if (this.hudPlayerAvatar) this.hudPlayerAvatar.textContent = this.battle.playerAvatar;
+      if (this.hudPlayerName) this.hudPlayerName.textContent = this.battle.playerName;
+      if (this.hudEnemyAvatar) this.hudEnemyAvatar.textContent = this.battle.enemyAvatar;
+      if (this.hudEnemyName) this.hudEnemyName.textContent = this.battle.enemyName;
 
       this.setPhase("PLAYER_SHOOT");
       this.syncBattleHud();
@@ -998,13 +1018,13 @@
 
       if (newPhase === "PLAYER_SHOOT") {
         this.battle.ammo = this.battle.maxAmmo;
-        this.phaseBanner.textContent = "ENEMY IS HIDING — AIM & SHOOT";
-        this.shootingControls.classList.remove("hidden");
-        this.hidingControls.classList.add("hidden");
+        if (this.phaseBanner) this.phaseBanner.textContent = "ENEMY IS HIDING — AIM & SHOOT";
+        if (this.shootingControls) this.shootingControls.classList.remove("hidden");
+        if (this.hidingControls) this.hidingControls.classList.add("hidden");
       } else if (newPhase === "ENEMY_SHOOT") {
-        this.phaseBanner.textContent = "ENEMY IS SHOOTING — HIDE!";
-        this.shootingControls.classList.add("hidden");
-        this.hidingControls.classList.remove("hidden");
+        if (this.phaseBanner) this.phaseBanner.textContent = "ENEMY IS SHOOTING — HIDE!";
+        if (this.shootingControls) this.shootingControls.classList.add("hidden");
+        if (this.hidingControls) this.hidingControls.classList.remove("hidden");
         this.battle.enemyFireCooldown = 0.55;
         this.battle.enemyHesitateTimer = Math.random() < 0.35 ? 0.65 : 0;
       }
@@ -1012,10 +1032,11 @@
     }
 
     showShotCallout(text) {
+      if (!this.shotCalloutBanner) return;
       this.shotCalloutBanner.textContent = text;
       this.shotCalloutBanner.classList.remove("hidden");
       setTimeout(() => {
-        this.shotCalloutBanner.classList.add("hidden");
+        if (this.shotCalloutBanner) this.shotCalloutBanner.classList.add("hidden");
       }, 950);
     }
 
@@ -1093,7 +1114,6 @@
       b.phaseTimer += dt;
       b.recoilOffset = Math.max(0, b.recoilOffset - dt * 65);
 
-      // Update particles
       b.particles.forEach((p) => {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
@@ -1103,7 +1123,6 @@
       b.particles = b.particles.filter((p) => p.life > 0);
 
       if (b.phase === "PLAYER_SHOOT") {
-        // Enemy peeks/moves slightly in distant island scope
         b.enemyTargetX += b.enemyMoveDir * 0.09 * dt;
         if (b.enemyTargetX > 0.68) {
           b.enemyTargetX = 0.68;
@@ -1117,12 +1136,10 @@
           this.setPhase("ENEMY_SHOOT");
         }
       } else if (b.phase === "ENEMY_SHOOT") {
-        // Move player with virtual joystick
         const speed = 175;
         const nextX = Math.max(36, Math.min(this.canvas.width - 36, b.playerX + b.joyDx * speed * dt));
         const nextY = Math.max(this.canvas.height * 0.42, Math.min(this.canvas.height - 140, b.playerY + b.joyDy * speed * dt));
 
-        // Prevent walking straight through intact covers
         const blocked = b.covers.some((c) => {
           if (c.hp <= 0) return false;
           return (
@@ -1137,7 +1154,6 @@
           b.playerY = nextY;
         }
 
-        // Check pickups
         b.pickups.forEach((pk) => {
           if (pk.collected) return;
           const dist = Math.hypot(b.playerX - pk.x, b.playerY - pk.y);
@@ -1155,7 +1171,6 @@
           }
         });
 
-        // Enemy AI shooting & destructible cover interaction
         if (b.enemyHesitateTimer > 0) {
           b.enemyHesitateTimer -= dt;
         } else {
@@ -1169,7 +1184,6 @@
 
             b.tracers.push({ x1: originX, y1: originY, x2: targetX, y2: targetY, alpha: 1 });
 
-            // Check if a standing cover blocks the shot and takes damage
             const hitCover = b.covers.find(
               (c) =>
                 c.hp > 0 &&
@@ -1216,14 +1230,13 @@
     renderBattle() {
       const b = this.battle;
       const ctx = this.ctx;
-      const w = this.canvas.width;
-      const h = this.canvas.height;
+      const w = this.canvas ? this.canvas.width : 390;
+      const h = this.canvas ? this.canvas.height : 680;
       if (!b || !ctx) return;
 
       ctx.clearRect(0, 0, w, h);
 
       if (b.phase === "PLAYER_SHOOT") {
-        // Sniper scope scene
         const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.55);
         skyGrad.addColorStop(0, "#29b6f6");
         skyGrad.addColorStop(1, "#b3e5fc");
@@ -1239,7 +1252,6 @@
         ctx.fillStyle = sandGrad;
         ctx.fillRect(0, h * 0.55, w, h * 0.45);
 
-        // Enemy target in scope view
         const ex = b.enemyTargetX * w;
         const ey = b.enemyTargetY * h;
         ctx.font = "34px sans-serif";
@@ -1247,7 +1259,6 @@
         ctx.textBaseline = "middle";
         ctx.fillText(b.enemyAvatar, ex, ey);
 
-        // Red barrel
         if (b.barrel.intact) {
           const bx = b.barrel.x * w;
           const by = b.barrel.y * h;
@@ -1258,7 +1269,6 @@
           ctx.fillText("TNT", bx, by + 2);
         }
 
-        // Sniper scope overlay
         const cx = w * 0.5;
         const cy = h * 0.48 + b.recoilOffset;
         const radius = Math.min(w, h) * 0.36;
@@ -1286,7 +1296,6 @@
         ctx.fill();
         ctx.restore();
       } else {
-        // Beach arena hiding view
         const sky = ctx.createLinearGradient(0, 0, 0, h * 0.36);
         sky.addColorStop(0, "#29b6f6");
         sky.addColorStop(1, "#b3e5fc");
@@ -1302,19 +1311,16 @@
         ctx.fillStyle = sand;
         ctx.fillRect(0, h * 0.39, w, h * 0.61);
 
-        // Enemy on island
         ctx.font = "28px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(b.enemyAvatar, w * 0.5, h * 0.24);
 
-        // Pickups
         b.pickups.forEach((pk) => {
           if (pk.collected) return;
           ctx.font = "24px sans-serif";
           ctx.fillText(pk.type === "cash" ? "💵" : "🩺", pk.x, pk.y);
         });
 
-        // Destructible brick covers
         b.covers.forEach((c) => {
           if (c.hp <= 0) return;
           ctx.fillStyle = "#78909c";
@@ -1324,11 +1330,9 @@
           ctx.strokeRect(c.x - c.width / 2, c.y - c.height / 2, c.width, c.height);
         });
 
-        // Player character
         ctx.font = "34px sans-serif";
         ctx.fillText(b.playerAvatar, b.playerX, b.playerY);
 
-        // Enemy laser tracers
         b.tracers.forEach((tr) => {
           ctx.save();
           ctx.strokeStyle = `rgba(255, 23, 68, ${Math.max(0, tr.alpha)})`;
@@ -1341,7 +1345,6 @@
         });
       }
 
-      // Draw particles
       b.particles.forEach((p) => {
         ctx.fillStyle = p.color;
         ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
@@ -1354,17 +1357,19 @@
       const pPct = Math.max(0, Math.min(100, (b.playerHp / b.playerMaxHp) * 100));
       const ePct = Math.max(0, Math.min(100, (b.enemyHp / b.enemyMaxHp) * 100));
 
-      this.playerHpFill.style.width = `${pPct}%`;
-      this.playerHpText.textContent = String(b.playerHp);
-      this.enemyHpFill.style.width = `${ePct}%`;
-      this.enemyHpText.textContent = String(b.enemyHp);
-      this.roundBadge.textContent = `ROUND ${b.round}`;
+      if (this.playerHpFill) this.playerHpFill.style.width = `${pPct}%`;
+      if (this.playerHpText) this.playerHpText.textContent = String(b.playerHp);
+      if (this.enemyHpFill) this.enemyHpFill.style.width = `${ePct}%`;
+      if (this.enemyHpText) this.enemyHpText.textContent = String(b.enemyHp);
+      if (this.roundBadge) this.roundBadge.textContent = `ROUND ${b.round}`;
 
-      this.ammoIndicatorRow.innerHTML = "";
-      for (let i = 0; i < b.maxAmmo; i++) {
-        const pip = document.createElement("span");
-        pip.className = `bullet-pip ${i >= b.ammo ? "spent" : ""}`;
-        this.ammoIndicatorRow.appendChild(pip);
+      if (this.ammoIndicatorRow) {
+        this.ammoIndicatorRow.innerHTML = "";
+        for (let i = 0; i < b.maxAmmo; i++) {
+          const pip = document.createElement("span");
+          pip.className = `bullet-pip ${i >= b.ammo ? "spent" : ""}`;
+          this.ammoIndicatorRow.appendChild(pip);
+        }
       }
     }
 
@@ -1384,22 +1389,27 @@
       this.sound.playVictory(won);
       this.syncAllUi();
 
-      this.resultCelebrationArt.textContent = won ? "🏆🔫" : "💥";
-      this.resultTitle.textContent = won ? "VICTORY!" : "DEFEAT!";
-      this.resultTitle.classList.toggle("defeat", !won);
-      this.resultSubtitle.textContent = won
-        ? `${b.enemyName} eliminated in ${b.area.name}!`
-        : `Outgunned by ${b.enemyName}. Upgrade gear & try again!`;
+      if (this.resultCelebrationArt) this.resultCelebrationArt.textContent = won ? "🏆🔫" : "💥";
+      if (this.resultTitle) {
+        this.resultTitle.textContent = won ? "VICTORY!" : "DEFEAT!";
+        this.resultTitle.classList.toggle("defeat", !won);
+      }
+      if (this.resultSubtitle) {
+        this.resultSubtitle.textContent = won
+          ? `${b.enemyName} eliminated in ${b.area.name}!`
+          : `Outgunned by ${b.enemyName}. Upgrade gear & try again!`;
+      }
 
-      this.rewardCashText.textContent = `+${cashEarned}`;
-      this.rewardTrophyText.textContent = trophyDelta >= 0 ? `+${trophyDelta}` : String(trophyDelta);
-      this.totalCashAfter.textContent = formatCompactNumber(this.state.cash);
-      this.totalTrophiesAfter.textContent = String(this.state.trophies);
+      if (this.rewardCashText) this.rewardCashText.textContent = `+${cashEarned}`;
+      if (this.rewardTrophyText) this.rewardTrophyText.textContent = trophyDelta >= 0 ? `+${trophyDelta}` : String(trophyDelta);
+      if (this.totalCashAfter) this.totalCashAfter.textContent = formatCompactNumber(this.state.cash);
+      if (this.totalTrophiesAfter) this.totalTrophiesAfter.textContent = String(this.state.trophies);
 
       this.showScreen("result");
     }
 
     resizeCanvas() {
+      if (!this.canvas || !this.canvas.parentElement) return;
       const rect = this.canvas.parentElement.getBoundingClientRect();
       this.canvas.width = Math.max(300, Math.floor(rect.width || 390));
       this.canvas.height = Math.max(460, Math.floor(rect.height || 680));
@@ -1409,17 +1419,18 @@
        7. EVENT BINDINGS
        ---------------------------------------------------------------------- */
     bindEvents() {
-      this.soundToggleBtn.addEventListener("click", () => {
-        const nextMuted = !this.sound.muted;
-        this.sound.setMuted(nextMuted);
-        this.soundToggleBtn.textContent = nextMuted ? "🔇" : "🔊";
-        if (!nextMuted) {
-          this.sound.unlock();
-          this.sound.playUiClick();
-        }
-      });
+      if (this.soundToggleBtn) {
+        this.soundToggleBtn.addEventListener("click", () => {
+          const nextMuted = !this.sound.muted;
+          this.sound.setMuted(nextMuted);
+          this.soundToggleBtn.textContent = nextMuted ? "🔇" : "🔊";
+          if (!nextMuted) {
+            this.sound.unlock();
+            this.sound.playUiClick();
+          }
+        });
+      }
 
-      // Bottom navigation tabs
       document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
         btn.addEventListener("click", () => {
           this.sound.playUiClick();
@@ -1433,77 +1444,94 @@
         });
       });
 
-      document.getElementById("lockedSquadTabBtn").addEventListener("click", () => {
-        this.sound.playUiClick();
-        this.showToast("Squad mode locked!");
-      });
+      const squadBtn = document.getElementById("lockedSquadTabBtn");
+      if (squadBtn) {
+        squadBtn.addEventListener("click", () => {
+          this.sound.playUiClick();
+          this.showToast("Squad mode locked!");
+        });
+      }
 
-      // Battle quick actions & area cycle
-      this.nextAreaBtn.addEventListener("click", () => {
-        this.sound.playUiClick();
-        this.state.areaIndex = (this.state.areaIndex + 1) % AREAS.length;
-        this.syncAllUi();
-      });
+      if (this.nextAreaBtn) {
+        this.nextAreaBtn.addEventListener("click", () => {
+          this.sound.playUiClick();
+          this.state.areaIndex = (this.state.areaIndex + 1) % AREAS.length;
+          this.syncAllUi();
+        });
+      }
 
-      this.upgradeGunBtn.addEventListener("click", () => {
-        this.sound.playUiClick();
-        const gun = this.getEquippedItem("weapon");
-        if (!gun) return;
-        const cost = getGearUpgradeCost(gun);
-        if (this.state.cash < cost) {
-          this.showToast(`Need ${cost} Cash to upgrade!`);
-          return;
+      if (this.upgradeGunBtn) {
+        this.upgradeGunBtn.addEventListener("click", () => {
+          this.sound.playUiClick();
+          const gun = this.getEquippedItem("weapon");
+          if (!gun) return;
+          const cost = getGearUpgradeCost(gun);
+          if (this.state.cash < cost) {
+            this.showToast(`Need ${cost} Cash to upgrade!`);
+            return;
+          }
+          this.state.cash -= cost;
+          gun.level = Math.min(gun.maxLevel, gun.level + 1);
+          gun.atk += 6 + Math.floor(gun.level * 1.5);
+          this.sound.playPickup();
+          this.showToast(`${gun.name} upgraded to LV ${gun.level}!`);
+          this.syncAllUi();
+        });
+      }
+
+      if (this.startMatchBtn) {
+        this.startMatchBtn.addEventListener("click", () => this.startMatchmaking());
+      }
+
+      const qCash = document.getElementById("quickFreeCashBtn");
+      if (qCash) {
+        qCash.addEventListener("click", () => {
+          this.sound.playPickup();
+          this.state.cash += 150;
+          this.showToast("+150 Free Cash!");
+          this.syncAllUi();
+        });
+      }
+
+      const qGift = document.getElementById("quickFreeGiftBtn");
+      if (qGift) {
+        qGift.addEventListener("click", () => this.openChest("militar"));
+      }
+
+      ["quickSantaBtn", "quickStarterBtn", "quickNoAdsBtn"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener("click", () => {
+            const tabBtn = document.querySelector('.nav-btn[data-tab="tabShop"]');
+            if (tabBtn) tabBtn.click();
+          });
         }
-        this.state.cash -= cost;
-        gun.level = Math.min(gun.maxLevel, gun.level + 1);
-        gun.atk += 6 + Math.floor(gun.level * 1.5);
-        this.sound.playPickup();
-        this.showToast(`${gun.name} upgraded to LV ${gun.level}!`);
-        this.syncAllUi();
       });
 
-      this.startMatchBtn.addEventListener("click", () => this.startMatchmaking());
+      const sCash = document.getElementById("shopFreeCashBtn");
+      if (sCash) {
+        sCash.addEventListener("click", () => {
+          this.sound.playPickup();
+          this.state.cash += 150;
+          this.showToast("+150 Free Cash!");
+          this.syncAllUi();
+        });
+      }
 
-      document.getElementById("quickFreeCashBtn").addEventListener("click", () => {
-        this.sound.playPickup();
-        this.state.cash += 150;
-        this.showToast("+150 Free Cash!");
-        this.syncAllUi();
-      });
+      const sGems = document.getElementById("shopFreeGemsBtn");
+      if (sGems) {
+        sGems.addEventListener("click", () => {
+          this.sound.playPickup();
+          this.state.gems += 2;
+          this.showToast("+2 Free Gems!");
+          this.syncAllUi();
+        });
+      }
 
-      document.getElementById("quickFreeGiftBtn").addEventListener("click", () => {
-        this.openChest("militar");
-      });
-
-      document.getElementById("quickSantaBtn").addEventListener("click", () => {
-        document.querySelector('.nav-btn[data-tab="tabShop"]').click();
-      });
-
-      document.getElementById("quickStarterBtn").addEventListener("click", () => {
-        document.querySelector('.nav-btn[data-tab="tabShop"]').click();
-      });
-
-      document.getElementById("quickNoAdsBtn").addEventListener("click", () => {
-        document.querySelector('.nav-btn[data-tab="tabShop"]').click();
-      });
-
-      document.getElementById("shopFreeCashBtn").addEventListener("click", () => {
-        this.sound.playPickup();
-        this.state.cash += 150;
-        this.showToast("+150 Free Cash!");
-        this.syncAllUi();
-      });
-
-      document.getElementById("shopFreeGemsBtn").addEventListener("click", () => {
-        this.sound.playPickup();
-        this.state.gems += 2;
-        this.showToast("+2 Free Gems!");
-        this.syncAllUi();
-      });
-
-      document.getElementById("shopFreeGiftBtn").addEventListener("click", () => {
-        this.openChest("militar");
-      });
+      const sGift = document.getElementById("shopFreeGiftBtn");
+      if (sGift) {
+        sGift.addEventListener("click", () => this.openChest("militar"));
+      }
 
       document.querySelectorAll("[data-open-chest]").forEach((btn) => {
         btn.addEventListener("click", () => this.openChest(btn.dataset.openChest));
@@ -1513,7 +1541,6 @@
         btn.addEventListener("click", () => this.buyBundle(btn.dataset.buyBundle));
       });
 
-      // Gear slots, filter, merge, upgrade
       document.querySelectorAll(".gear-slot").forEach((btn) => {
         btn.addEventListener("click", () => {
           this.sound.playUiClick();
@@ -1524,81 +1551,96 @@
         });
       });
 
-      this.filterRarityBtn.addEventListener("click", () => {
-        this.sound.playUiClick();
-        const order = ["all", "common", "rare", "epic"];
-        const next = order[(order.indexOf(this.state.rarityFilter) + 1) % order.length];
-        this.state.rarityFilter = next;
-        this.filterRarityBtn.textContent = `▼ by RARITY: ${next.toUpperCase()}`;
-        this.renderGearTab();
-      });
+      if (this.filterRarityBtn) {
+        this.filterRarityBtn.addEventListener("click", () => {
+          this.sound.playUiClick();
+          const order = ["all", "common", "rare", "epic"];
+          const next = order[(order.indexOf(this.state.rarityFilter) + 1) % order.length];
+          this.state.rarityFilter = next;
+          this.filterRarityBtn.textContent = `▼ by RARITY: ${next.toUpperCase()}`;
+          this.renderGearTab();
+        });
+      }
 
-      this.upgradeSelectedGearBtn.addEventListener("click", () => {
-        this.sound.playUiClick();
-        const item = this.state.gear.find((g) => g.id === this.state.selectedGearId);
-        if (!item) return;
-        const cost = getGearUpgradeCost(item);
-        if (this.state.cash < cost) {
-          this.showToast(`Need ${cost} Cash!`);
-          return;
-        }
-        this.state.cash -= cost;
-        item.level = Math.min(item.maxLevel, item.level + 1);
-        if (item.atk > 0) item.atk += 6;
-        if (item.hp > 0) item.hp += 4;
-        this.sound.playPickup();
-        this.showToast(`${item.name} → LV ${item.level}!`);
-        this.syncAllUi();
-      });
+      if (this.upgradeSelectedGearBtn) {
+        this.upgradeSelectedGearBtn.addEventListener("click", () => {
+          this.sound.playUiClick();
+          const item = this.state.gear.find((g) => g.id === this.state.selectedGearId);
+          if (!item) return;
+          const cost = getGearUpgradeCost(item);
+          if (this.state.cash < cost) {
+            this.showToast(`Need ${cost} Cash!`);
+            return;
+          }
+          this.state.cash -= cost;
+          item.level = Math.min(item.maxLevel, item.level + 1);
+          if (item.atk > 0) item.atk += 6;
+          if (item.hp > 0) item.hp += 4;
+          this.sound.playPickup();
+          this.showToast(`${item.name} → LV ${item.level}!`);
+          this.syncAllUi();
+        });
+      }
 
-      this.mergeSelectedGearBtn.addEventListener("click", () => {
-        this.sound.playUiClick();
-        const item = this.state.gear.find((g) => g.id === this.state.selectedGearId);
-        if (!item) return;
-        const mergeCost = 500;
-        if (this.state.cash < mergeCost) {
-          this.showToast(`Need ${mergeCost} Cash to Merge!`);
-          return;
-        }
-        this.state.cash -= mergeCost;
-        item.level = Math.min(item.maxLevel, item.level + 2);
-        if (item.atk > 0) item.atk += 10;
-        if (item.hp > 0) item.hp += 8;
-        if (item.rarity === "common") item.rarity = "rare";
-        else if (item.rarity === "rare") item.rarity = "epic";
-        this.sound.playPickup();
-        this.showToast(`Merged ${item.name} (${item.rarity.toUpperCase()})!`);
-        this.syncAllUi();
-      });
+      if (this.mergeSelectedGearBtn) {
+        this.mergeSelectedGearBtn.addEventListener("click", () => {
+          this.sound.playUiClick();
+          const item = this.state.gear.find((g) => g.id === this.state.selectedGearId);
+          if (!item) return;
+          const mergeCost = 500;
+          if (this.state.cash < mergeCost) {
+            this.showToast(`Need ${mergeCost} Cash to Merge!`);
+            return;
+          }
+          this.state.cash -= mergeCost;
+          item.level = Math.min(item.maxLevel, item.level + 2);
+          if (item.atk > 0) item.atk += 10;
+          if (item.hp > 0) item.hp += 8;
+          if (item.rarity === "common") item.rarity = "rare";
+          else if (item.rarity === "rare") item.rarity = "epic";
+          this.sound.playPickup();
+          this.showToast(`Merged ${item.name} (${item.rarity.toUpperCase()})!`);
+          this.syncAllUi();
+        });
+      }
 
-      this.skinActionBtn.addEventListener("click", () => this.handleSkinAction());
+      if (this.skinActionBtn) {
+        this.skinActionBtn.addEventListener("click", () => this.handleSkinAction());
+      }
 
-      this.cancelMatchmakingBtn.addEventListener("click", () => {
-        clearTimeout(this.matchTimer);
-        this.showScreen("menu");
-      });
+      if (this.cancelMatchmakingBtn) {
+        this.cancelMatchmakingBtn.addEventListener("click", () => {
+          clearTimeout(this.matchTimer);
+          this.showScreen("menu");
+        });
+      }
 
-      this.quitMatchBtn.addEventListener("click", () => {
-        if (this.battle) this.battle.phase = "ENDED";
-        cancelAnimationFrame(this.animFrameId);
-        this.showScreen("menu");
-      });
+      if (this.quitMatchBtn) {
+        this.quitMatchBtn.addEventListener("click", () => {
+          if (this.battle) this.battle.phase = "ENDED";
+          cancelAnimationFrame(this.animFrameId);
+          this.showScreen("menu");
+        });
+      }
 
-      this.fireShotBtn.addEventListener("click", () => this.firePlayerShot());
+      if (this.fireShotBtn) {
+        this.fireShotBtn.addEventListener("click", () => this.firePlayerShot());
+      }
 
-      // Scope drag / swipe aiming on canvas
-      this.canvas.addEventListener("pointerdown", (e) => {
-        const b = this.battle;
-        if (!b || b.phase !== "PLAYER_SHOOT") return;
-        this.sound.unlock();
-        b.draggingScope = true;
-        b.lastPointerX = e.clientX;
-        b.lastPointerY = e.clientY;
-      });
+      if (this.canvas) {
+        this.canvas.addEventListener("pointerdown", (e) => {
+          const b = this.battle;
+          if (!b || b.phase !== "PLAYER_SHOOT") return;
+          this.sound.unlock();
+          b.draggingScope = true;
+          b.lastPointerX = e.clientX;
+          b.lastPointerY = e.clientY;
+        });
+      }
 
       window.addEventListener("pointermove", (e) => {
         const b = this.battle;
-        if (!b || !b.draggingScope || b.phase !== "PLAYER_SHOOT") return;
+        if (!b || !b.draggingScope || b.phase !== "PLAYER_SHOOT" || !this.canvas) return;
         const dx = (e.clientX - b.lastPointerX) / Math.max(1, this.canvas.clientWidth);
         const dy = (e.clientY - b.lastPointerY) / Math.max(1, this.canvas.clientHeight);
         b.lastPointerX = e.clientX;
@@ -1611,11 +1653,11 @@
         if (this.battle) this.battle.draggingScope = false;
       });
 
-      // Virtual joystick for hiding mode
       let joyActive = false;
       const maxJoyRadius = 34;
 
       const updateJoystick = (clientX, clientY) => {
+        if (!this.joystickZone || !this.joystickKnob) return;
         const rect = this.joystickZone.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
@@ -1635,49 +1677,61 @@
 
       const resetJoystick = () => {
         joyActive = false;
-        this.joystickKnob.style.transform = "translate(0px, 0px)";
+        if (this.joystickKnob) this.joystickKnob.style.transform = "translate(0px, 0px)";
         if (this.battle) {
           this.battle.joyDx = 0;
           this.battle.joyDy = 0;
         }
       };
 
-      this.joystickZone.addEventListener("pointerdown", (e) => {
-        e.stopPropagation();
-        this.sound.unlock();
-        joyActive = true;
-        this.joystickZone.setPointerCapture(e.pointerId);
-        updateJoystick(e.clientX, e.clientY);
-      });
+      if (this.joystickZone) {
+        this.joystickZone.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          this.sound.unlock();
+          joyActive = true;
+          this.joystickZone.setPointerCapture(e.pointerId);
+          updateJoystick(e.clientX, e.clientY);
+        });
 
-      this.joystickZone.addEventListener("pointermove", (e) => {
-        if (!joyActive) return;
-        e.stopPropagation();
-        updateJoystick(e.clientX, e.clientY);
-      });
+        this.joystickZone.addEventListener("pointermove", (e) => {
+          if (!joyActive) return;
+          e.stopPropagation();
+          updateJoystick(e.clientX, e.clientY);
+        });
 
-      this.joystickZone.addEventListener("pointerup", (e) => {
-        e.stopPropagation();
-        resetJoystick();
-      });
+        this.joystickZone.addEventListener("pointerup", (e) => {
+          e.stopPropagation();
+          resetJoystick();
+        });
 
-      this.joystickZone.addEventListener("pointercancel", resetJoystick);
+        this.joystickZone.addEventListener("pointercancel", resetJoystick);
+      }
 
-      this.collectRewardBtn.addEventListener("click", () => {
-        this.sound.playUiClick();
-        this.showScreen("menu");
-        this.syncAllUi();
-      });
+      if (this.collectRewardBtn) {
+        this.collectRewardBtn.addEventListener("click", () => {
+          this.sound.playUiClick();
+          this.showScreen("menu");
+          this.syncAllUi();
+        });
+      }
 
       window.addEventListener("resize", () => {
-        if (this.screens.gameplay.classList.contains("active")) {
+        if (this.screens.gameplay && this.screens.gameplay.classList.contains("active")) {
           this.resizeCanvas();
         }
       });
     }
   }
 
-  window.addEventListener("DOMContentLoaded", () => {
+  function bootGame() {
+    if (window.__shootAndHideBooted) return;
+    window.__shootAndHideBooted = true;
     new ShootAndHideGame();
-  });
+  }
+
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", bootGame);
+  } else {
+    bootGame();
+  }
 })();
