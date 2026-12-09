@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SHOOT & HIDE</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Sound Control -->
+    <button id="soundToggleBtn" class="sound-toggle" type="button" aria-label="Toggle Sound" title="Sound On/Off">
+      🔊
+    </button>
+
+    <!-- 1. LOADING SCREEN -->
+    <section id="loadingScreen" class="screen active loading-screen">
+      <div class="snow-layer" aria-hidden="true"></div>
+      <div class="title-badge">
+        <div class="title-main">SHOOT</div>
+        <div class="title-amp">&amp;</div>
+        <div class="title-sub">HIDE</div>
+      </div>
+      <div class="loading-footer">
+        <div class="loading-bar-frame">
+          <div id="loadingBarFill" class="loading-bar-fill"></div>
+        </div>
+        <div id="loadingStatusText" class="loading-status">LOADING ASSETS...</div>
+      </div>
+    </section>
+
+    <!-- 2. MAIN MENU SCREEN -->
+    <section id="mainMenuScreen" class="screen menu-screen">
+      <!-- Top Resource & Trophy Bar -->
+      <header class="top-hud">
+        <div class="stat-pill trophy-pill">
+          <span class="pill-icon">🏆</span>
+          <span id="hudTrophies">367</span>
+        </div>
+        <div class="top-right-currencies">
+          <div class="stat-pill cash-pill">
+            <span class="pill-icon">💵</span>
+            <span id="hudCash">2.0k</span>
+          </div>
+          <div class="stat-pill gem-pill">
+            <span class="pill-icon">💎</span>
+            <span id="hudGems">0</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Tab: BATTLE -->
+      <main id="tabBattle" class="tab-panel active battle-panel">
+        <div class="player-progress-row">
+          <button id="profileBtn" class="avatar-card" type="button">
+            <div id="menuPlayerAvatar" class="avatar-badge">🧑</div>
+            <span class="avatar-label">Play...</span>
+          </button>
+
+          <div class="milestone-box">
+            <div class="milestone-top">
+              <span>🏆 <strong id="milestoneCurrent">367</strong>/<span id="milestoneTarget">500</span></span>
+              <span id="rankName" class="rank-tag">ROOKIE I</span>
+            </div>
+            <div class="milestone-track">
+              <div id="milestoneFill" class="milestone-fill" style="width: 73%;"></div>
+            </div>
+          </div>
+
+          <div class="gift-box-card" title="Season Gift">🎁</div>
+        </div>
+
+        <div class="battle-side-row">
+          <!-- Left Side Quick Cards -->
+          <div class="side-stack left-stack">
+            <button id="quickNoAdsBtn" class="side-card special-pink" type="button">
+              <span class="side-badge">NO ADS</span>
+              <span class="side-sub">PACK</span>
+            </button>
+            <button id="quickFreeCashBtn" class="side-card green-card" type="button">
+              <span class="side-val">+150</span>
+              <span class="side-sub">▶ FREE</span>
+            </button>
+            <button id="quickFreeGiftBtn" class="side-card gold-card" type="button">
+              <span class="side-val">x1 🎁</span>
+              <span class="side-sub">▶ FREE</span>
+            </button>
+            <div class="side-card locked-card">
+              <span class="lock-icon">🔒</span>
+              <span id="questMatchesLeft" class="side-sub">5/25</span>
+            </div>
+          </div>
+
+          <!-- Center Area Carousel Card -->
+          <div class="area-stage">
+            <div class="area-header">
+              <span id="areaCodeLabel">📍 AREA 1</span>
+              <h2 id="areaNameLabel">Beach</h2>
+            </div>
+
+            <div class="area-preview-box">
+              <div class="area-scene">
+                <div class="palm-left">🌴</div>
+                <div class="palm-right">🌴</div>
+                <div class="island-horizon">🏝️</div>
+                <div class="beach-sand"></div>
+                <div class="cover-crate">📦</div>
+                <div class="cover-wall">🧱</div>
+              </div>
+
+              <div class="weapon-upgrade-widget">
+                <div class="upgrade-header">WEAPON UPGRADE</div>
+                <div class="upgrade-body">
+                  <div class="weapon-thumb">
+                    <span class="gun-emoji">🔫</span>
+                    <span id="equippedGunLevel" class="lv-tag">LV 1</span>
+                  </div>
+                  <div class="upgrade-stats">
+                    <div id="equippedGunName" class="gun-name">Marksman Rifle</div>
+                    <div class="dmg-line">
+                      DMG <strong id="upgradeCurrentDmg">25</strong> → <span id="upgradeGainDmg" class="gain">+6</span>
+                    </div>
+                  </div>
+                  <button id="upgradeGunBtn" class="btn-upgrade-lime" type="button">
+                    <span id="upgradeGunCost">200</span>
+                  </button>
+                </div>
+              </div>
+
+              <button id="startMatchBtn" class="btn-start-lime" type="button">START</button>
+            </div>
+          </div>
+
+          <!-- Right Side Quick Cards -->
+          <div class="side-stack right-stack">
+            <button id="quickSantaBtn" class="side-card festive-red" type="button">
+              <span class="side-badge">SANTA</span>
+              <span class="side-sub">BUNDLE</span>
+            </button>
+            <button id="quickStarterBtn" class="side-card blue-card" type="button">
+              <span class="side-badge">STARTER</span>
+              <span class="side-sub">PACK</span>
+            </button>
+            <div class="side-card locked-card">
+              <span class="lock-icon">🔒</span>
+              <span id="streakMatchesLabel" class="side-sub">5/20</span>
+            </div>
+            <button id="nextAreaBtn" class="arrow-cycle-btn" type="button" aria-label="Next Area">❯</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- Tab: SHOP -->
+      <main id="tabShop" class="tab-panel shop-panel">
+        <h2 class="section-banner">OFFERS &amp; SHOP</h2>
+
+        <div class="offer-card bundle-santa">
+          <div class="offer-ribbon">GREAT VALUE</div>
+          <div class="offer-content">
+            <div class="offer-visual">🎅🔫</div>
+            <div class="offer-info">
+              <h3>SANTA BUNDLE</h3>
+              <p>Set of 6 Rare items (Sniper + Suit + Boots + Gloves)</p>
+            </div>
+            <button class="btn-buy-lime" data-buy-bundle="santa" data-price="1650" type="button">1650 INR</button>
+          </div>
+        </div>
+
+        <div class="offer-card bundle-starter">
+          <div class="offer-ribbon">GREAT VALUE</div>
+          <div class="offer-content">
+            <div class="offer-visual">🧰💎</div>
+            <div class="offer-info">
+              <h3>STARTER PACK</h3>
+              <p>15k Cash + x2 Chests + 20 Gems</p>
+            </div>
+            <button class="btn-buy-lime" data-buy-bundle="starter" data-price="750" type="button">750 INR</button>
+          </div>
+        </div>
+
+        <div class="offer-card bundle-weapon">
+          <div class="offer-ribbon">200% VALUE</div>
+          <div class="offer-content">
+            <div class="offer-visual">🎒🎯</div>
+            <div class="offer-info">
+              <h3>WEAPON PACK</h3>
+              <p>x2 Rare Weapons + Bonus Cash</p>
+            </div>
+            <button class="btn-buy-lime" data-buy-bundle="weapon" data-price="550" type="button">550 INR</button>
+          </div>
+        </div>
+
+        <div class="offer-card bundle-noads">
+          <div class="offer-ribbon">BEST OFFER</div>
+          <div class="offer-content">
+            <div class="offer-visual">🚫📺</div>
+            <div class="offer-info">
+              <h3>NO ADS PACK</h3>
+              <p id="noAdsStatusText">Remove forced ads (Rewarded stays optional)</p>
+            </div>
+            <button id="buyNoAdsBtn" class="btn-buy-lime" data-buy-bundle="noads" data-price="690" type="button">690 INR</button>
+          </div>
+        </div>
+
+        <h3 class="sub-banner">FREE ITEMS</h3>
+        <div class="grid-3 free-grid">
+          <button id="shopFreeCashBtn" class="shop-tile" type="button">
+            <div class="tile-art">💵</div>
+            <div class="tile-title">+150</div>
+            <div class="tile-cta">▶ FREE</div>
+          </button>
+          <button id="shopFreeGemsBtn" class="shop-tile" type="button">
+            <div class="tile-art">💎</div>
+            <div class="tile-title">+2</div>
+            <div class="tile-cta">▶ FREE</div>
+          </button>
+          <button id="shopFreeGiftBtn" class="shop-tile" type="button">
+            <div class="tile-art">🎁</div>
+            <div class="tile-title">x1 GIFT</div>
+            <div class="tile-cta">▶ FREE</div>
+          </button>
+        </div>
+
+        <h3 class="sub-banner">CHESTS</h3>
+        <div class="grid-3 chest-grid">
+          <button class="shop-tile chest-tile" data-open-chest="militar" type="button">
+            <div class="tile-art">🧰</div>
+            <div class="tile-title">MILITAR</div>
+            <div class="tile-cta">OPEN</div>
+          </button>
+          <button class="shop-tile chest-tile" data-open-chest="elite" type="button">
+            <div class="tile-art">🟩</div>
+            <div class="tile-title">ELITE</div>
+            <div class="tile-cta">OPEN</div>
+          </button>
+          <button class="shop-tile chest-tile" data-open-chest="commando" type="button">
+            <div class="tile-art">🟦</div>
+            <div class="tile-title">COMMANDO</div>
+            <div class="tile-cta">OPEN</div>
+          </button>
+        </div>
+
+        <h3 class="sub-banner">CASH EXCHANGE (GEMS)</h3>
+        <div id="cashExchangeGrid" class="grid-3 currency-grid"></div>
+
+        <h3 class="sub-banner">GEMS</h3>
+        <div id="gemPacksGrid" class="grid-3 currency-grid"></div>
+      </main>
+
+      <!-- Tab: GEAR -->
+      <main id="tabGear" class="tab-panel gear-panel">
+        <div class="gear-character-stage">
+          <div class="gear-slots-left">
+            <button class="gear-slot" data-slot="helmet" type="button">⛑️<span>Helmet</span></button>
+            <button class="gear-slot" data-slot="vest" type="button">🦺<span>Vest</span></button>
+            <button class="gear-slot active-slot" data-slot="pants" type="button">🩳<span>Pants</span></button>
+          </div>
+
+          <div class="gear-mannequin">
+            <div id="gearVisualPreview" class="mannequin-render">🧑</div>
+            <div id="gearOverrideNote" class="override-badge">Gear visible over skin</div>
+          </div>
+
+          <div class="gear-slots-right">
+            <button class="gear-slot" data-slot="weapon" type="button">🔫<span>Weapon</span></button>
+            <button class="gear-slot" data-slot="gloves" type="button">🧤<span>Gloves</span></button>
+            <button class="gear-slot" data-slot="boots" type="button">🥾<span>Boots</span></button>
+          </div>
+        </div>
+
+        <div class="combat-stats-bar">
+          <div class="combat-stat">⚡ ATK <strong id="gearTotalAtk">25</strong></div>
+          <div class="combat-stat">❤️ HP <strong id="gearTotalHp">107</strong></div>
+        </div>
+
+        <div class="gear-actions-row">
+          <button id="filterRarityBtn" class="btn-utility" type="button">▼ by RARITY: ALL</button>
+          <button id="mergeSelectedGearBtn" class="btn-utility" type="button">🔀 MERGE</button>
+        </div>
+
+        <div id="selectedGearDetail" class="selected-gear-card">
+          <div>
+            <div id="selectedGearTitle" class="sel-title">Field Shorts (LV 2/20)</div>
+            <div id="selectedGearStat" class="sel-stat">HP 7 → +4</div>
+          </div>
+          <button id="upgradeSelectedGearBtn" class="btn-upgrade-lime" type="button">
+            UPGRADE <span id="selectedGearCost">400</span>
+          </button>
+        </div>
+
+        <div id="gearInventoryList" class="inventory-list"></div>
+      </main>
+
+      <!-- Tab: SKINS -->
+      <main id="tabSkins" class="tab-panel skins-panel">
+        <div class="skin-preview-stage">
+          <div id="skinPreviewTag" class="skin-rarity-tag">COMMON</div>
+          <div id="skinVisualStage" class="skin-stage-art">🧑</div>
+          <div id="skinPreviewName" class="skin-name-plate">Man</div>
+
+          <div id="skinActionArea" class="skin-action-area">
+            <button id="skinActionBtn" class="btn-skin-action" type="button">SELECTED</button>
+          </div>
+        </div>
+
+        <div id="skinsGrid" class="skins-grid"></div>
+      </main>
+
+      <!-- Bottom Navigation Bar -->
+      <nav class="bottom-nav" aria-label="Primary Navigation">
+        <button class="nav-btn" data-tab="tabShop" type="button">
+          <span class="nav-ico">🛒</span>
+          <span>Shop</span>
+        </button>
+        <button class="nav-btn" data-tab="tabGear" type="button">
+          <span class="nav-ico">🔫</span>
+          <span>Gear</span>
+          <span id="gearBadgeCount" class="nav-badge">2</span>
+        </button>
+        <button class="nav-btn active" data-tab="tabBattle" type="button">
+          <span class="nav-ico">🎯</span>
+          <span>Battle</span>
+        </button>
+        <button class="nav-btn" data-tab="tabSkins" type="button">
+          <span class="nav-ico">🪖</span>
+          <span>Skins</span>
+        </button>
+        <button id="lockedSquadTabBtn" class="nav-btn locked-nav" type="button" title="Locked Mode">
+          <span class="nav-ico">🔒</span>
+          <span>Squad</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- 3. MATCHMAKING & VS SCREEN -->
+    <section id="matchmakingScreen" class="screen matchmaking-screen">
+      <div id="findingBox" class="match-card">
+        <h2 id="matchmakingTitle">Finding an opponent...</h2>
+        <div class="globe-radar">
+          <div class="globe-sphere">🌍</div>
+          <div class="radar-sweep"></div>
+        </div>
+        <button id="cancelMatchmakingBtn" class="btn-secondary" type="button">CANCEL</button>
+      </div>
+
+      <div id="vsBox" class="match-card hidden">
+        <h2>Starting a match...</h2>
+        <div class="vs-fighters">
+          <div class="fighter-card">
+            <div id="vsPlayerAvatar" class="fighter-avatar">🧑</div>
+            <div id="vsPlayerName" class="fighter-name">Player_8375</div>
+            <div class="fighter-metrics">
+              <div>🏆 <strong id="vsPlayerTrophies">367</strong></div>
+              <div>⚡ <strong id="vsPlayerAtk">25</strong></div>
+              <div>❤️ <strong id="vsPlayerHp">107</strong></div>
+            </div>
+          </div>
+
+          <div class="vs-divider">VS</div>
+
+          <div class="fighter-card">
+            <div id="vsEnemyAvatar" class="fighter-avatar">😎</div>
+            <div id="vsEnemyName" class="fighter-name">Mandla Rage</div>
+            <div class="fighter-metrics">
+              <div>🏆 <strong id="vsEnemyTrophies">295</strong></div>
+              <div>⚡ <strong id="vsEnemyAtk">60</strong></div>
+              <div>❤️ <strong id="vsEnemyHp">150</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ACTIVE GAMEPLAY SCREEN -->
+    <section id="gameplayScreen" class="screen gameplay-screen">
+      <!-- Top Health HUD -->
+      <header class="battle-hud">
+        <div class="hp-box player-hp-box">
+          <div class="hp-top">
+            <span id="hudPlayerAvatar">🧑</span>
+            <span id="hudPlayerName">Player_8375</span>
+          </div>
+          <div class="hp-bar-bg">
+            <div id="playerHpFill" class="hp-bar-fill green-hp" style="width: 100%;"></div>
+            <span id="playerHpText" class="hp-value-label">107</span>
+          </div>
+          <div id="ammoIndicatorRow" class="ammo-row" aria-label="Remaining Bullets"></div>
+        </div>
+
+        <div class="hp-box enemy-hp-box">
+          <div class="hp-top right-align">
+            <span id="hudEnemyName">Mandla Rage</span>
+            <span id="hudEnemyAvatar">😎</span>
+          </div>
+          <div class="hp-bar-bg">
+            <div id="enemyHpFill" class="hp-bar-fill red-hp" style="width: 100%;"></div>
+            <span id="enemyHpText" class="hp-value-label">150</span>
+          </div>
+          <div id="roundBadge" class="round-pill">ROUND 1</div>
+        </div>
+      </header>
+
+      <!-- Phase Banner & Countdown -->
+      <div id="phaseBanner" class="phase-banner">ENEMY IS HIDING</div>
+      <div id="countdownBubble" class="countdown-bubble hidden">3</div>
+      <div id="shotCalloutBanner" class="shot-callout hidden">BODY SHOT!</div>
+
+      <!-- Main Game Canvas -->
+      <canvas id="gameCanvas" class="game-canvas"></canvas>
+
+      <!-- Shooting Mode: Swipe Hint & Fire Button -->
+      <div id="shootingControls" class="shooting-controls hidden">
+        <div class="swipe-hint">👆 Drag / Swipe to aim • Release or tap FIRE</div>
+        <button id="fireShotBtn" class="btn-fire-scope" type="button">🎯 FIRE</button>
+      </div>
+
+      <!-- Hiding Mode: Virtual Joystick -->
+      <div id="hidingControls" class="hiding-controls hidden">
+        <div id="joystickZone" class="joystick-base">
+          <div id="joystickKnob" class="joystick-knob"></div>
+        </div>
+        <div class="hide-tip">🧱 Hide behind brick walls or sandbags!</div>
+      </div>
+
+      <button id="quitMatchBtn" class="quit-match-btn" type="button" title="Exit Match">✕</button>
+    </section>
+
+    <!-- 5. RESULT / REWARD MODAL -->
+    <section id="resultScreen" class="screen result-screen">
+      <div class="result-card">
+        <div id="resultCelebrationArt" class="result-hero">🏆🔫</div>
+        <h2 id="resultTitle" class="result-title">VICTORY!</h2>
+        <p id="resultSubtitle" class="result-sub">Opponent eliminated!</p>
+
+        <div class="reward-grid">
+          <div class="reward-box">
+            <div class="reward-label">Match Cash</div>
+            <div id="rewardCashText" class="reward-val">+159</div>
+          </div>
+          <div class="reward-box">
+            <div class="reward-label">Trophies</div>
+            <div id="rewardTrophyText" class="reward-val">+102</div>
+          </div>
+        </div>
+
+        <div class="total-reward-box">
+          <span>Total Cash: <strong id="totalCashAfter">2.1k</strong></span>
+          <span>Total Trophies: <strong id="totalTrophiesAfter">469</strong></span>
+        </div>
+
+        <button id="collectRewardBtn" class="btn-start-lime" type="button">COLLECT &amp; CONTINUE</button>
+      </div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toastBanner" class="toast-banner hidden"></div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
