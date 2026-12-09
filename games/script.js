@@ -1,11 +1,12 @@
 /* ==========================================================================
-   SHOOT & HIDE 3D - Three.js + Dying.fbx Character Engine (script.js)
+   SHOOT & HIDE 3D - Three.js + Dying.fbx Dual-Character Engine (script.js)
    ========================================================================== */
 
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "shoot_and_hide_3d_state_v1";
+  const STORAGE_KEY = "shoot_and_hide_3d_state_v2";
+  const MAX_CHANCES = 3;
 
   class SoundEngine {
     constructor() {
@@ -319,18 +320,48 @@
     };
   }
 
+  // Clone skeleton safely for multiple animated characters in Three.js
+  function cloneSkinnedModel(source) {
+    if (!source) return null;
+    if (window.THREE && THREE.SkeletonUtils && typeof THREE.SkeletonUtils.clone === "function") {
+      return THREE.SkeletonUtils.clone(source);
+    }
+    const clone = source.clone(true);
+    const skinnedMeshes = [];
+    const bonesByName = {};
+
+    clone.traverse((node) => {
+      if (node.isBone) {
+        bonesByName[node.name] = node;
+      }
+      if (node.isSkinnedMesh) {
+        skinnedMeshes.push(node);
+      }
+    });
+
+    skinnedMeshes.forEach((mesh) => {
+      if (!mesh.skeleton || !Array.isArray(mesh.skeleton.bones)) return;
+      const newBones = mesh.skeleton.bones.map((oldBone) => bonesByName[oldBone.name] || oldBone);
+      const newSkeleton = new THREE.Skeleton(newBones, mesh.skeleton.boneInverses);
+      mesh.bind(newSkeleton, mesh.bindMatrix);
+    });
+
+    return clone;
+  }
+
   class ShootAndHide3DGame {
     constructor() {
       this.sound = new SoundEngine();
       this.state = this.loadState();
       this.matchTimer = null;
+      this.turnTimer = null;
       this.animFrameId = null;
       this.lastTimestamp = 0;
       this.toastTimer = null;
       this.menuEntered = false;
       this.battle = null;
 
-      // Three.js objects
+      // Three.js core objects
       this.scene = null;
       this.camera = null;
       this.renderer = null;
@@ -358,7 +389,6 @@
         loader.load(
           "Dying.fbx",
           (fbx) => {
-            // Normalize scale so Mixamo character fits ~2.1 units tall in scene
             const box = new THREE.Box3().setFromObject(fbx);
             const size = new THREE.Vector3();
             box.getSize(size);
@@ -366,12 +396,8 @@
             const scaleFactor = size.y > 0 ? targetHeight / size.y : 0.012;
             fbx.scale.setScalar(scaleFactor);
 
-            // Recompute bounding box after scaling to align feet to y = 0
             const scaledBox = new THREE.Box3().setFromObject(fbx);
             fbx.position.y = -scaledBox.min.y;
-
-            // Face away from camera toward enemy island (-Z)
-            fbx.rotation.y = Math.PI;
 
             fbx.traverse((child) => {
               if (child.isMesh) {
@@ -555,7 +581,7 @@
     runLoadingSequence() {
       const steps = [
         { pct: 30, text: "INITIALIZING THREE.JS 3D..." },
-        { pct: 65, text: "LOADING DYING.FBX CHARACTER..." },
+        { pct: 65, text: "LOADING DUAL DYING.FBX RIGS..." },
         { pct: 100, text: "READY!" }
       ];
       let idx = 0;
@@ -717,7 +743,7 @@
       const stats = this.getPlayerStats();
       const skin = this.getSelectedSkin();
       if (this.gearVisualPreview) this.gearVisualPreview.textContent = skin.emoji;
-      if (this.gearOverrideNote) this.gearOverrideNote.textContent = `${skin.name} skin • 3D Dying.fbx Active`;
+      if (this.gearOverrideNote) this.gearOverrideNote.textContent = `${skin.name} skin • Dual 3D Dying.fbx Active`;
       if (this.gearTotalAtk) this.gearTotalAtk.textContent = String(stats.atk);
       if (this.gearTotalHp) this.gearTotalHp.textContent = String(stats.hp);
       if (this.gearBadgeCount) this.gearBadgeCount.textContent = String(this.state.gear.length);
@@ -877,10 +903,10 @@
 
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(area.skyColor);
-      this.scene.fog = new THREE.Fog(area.skyColor, 18, 52);
+      this.scene.fog = new THREE.Fog(area.skyColor, 18, 55);
 
       this.camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 100);
-      this.camera.position.set(0, 5.5, 11);
+      this.camera.position.set(0, 5.8, 11.2);
       this.camera.lookAt(0, 1, -3);
 
       this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -889,24 +915,21 @@
       this.renderer.shadowMap.enabled = true;
       this.threeHost.appendChild(this.renderer.domElement);
 
-      // Lighting
-      const hemi = new THREE.HemisphereLight(0xffffff, 0xd4a373, 1.0);
+      const hemi = new THREE.HemisphereLight(0xffffff, 0xd4a373, 1.05);
       this.scene.add(hemi);
-      const dir = new THREE.DirectionalLight(0xfff5e4, 1.15);
+      const dir = new THREE.DirectionalLight(0xfff5e4, 1.2);
       dir.position.set(8, 14, 10);
       dir.castShadow = true;
       this.scene.add(dir);
 
-      // Sea
       const sea = new THREE.Mesh(
-        new THREE.PlaneGeometry(80, 60),
+        new THREE.PlaneGeometry(90, 70),
         new THREE.MeshStandardMaterial({ color: 0x0288d1, roughness: 0.35 })
       );
       sea.rotation.x = -Math.PI / 2;
       sea.position.set(0, -0.2, -14);
       this.scene.add(sea);
 
-      // Beach Sand
       const sand = new THREE.Mesh(
         new THREE.BoxGeometry(22, 0.6, 16),
         new THREE.MeshStandardMaterial({ color: 0xf4d58d, roughness: 0.9 })
@@ -915,26 +938,25 @@
       sand.receiveShadow = true;
       this.scene.add(sand);
 
-      // Distant Island + Palm Trees
       const island = new THREE.Mesh(
-        new THREE.CylinderGeometry(3.2, 4.5, 1.2, 16),
+        new THREE.CylinderGeometry(3.8, 4.8, 1.2, 18),
         new THREE.MeshStandardMaterial({ color: 0xe9c46a })
       );
-      island.position.set(0, -0.2, -16);
+      island.position.set(0, -0.2, -14);
       this.scene.add(island);
 
       const palmTrunk = new THREE.Mesh(
         new THREE.CylinderGeometry(0.18, 0.28, 3.2, 8),
         new THREE.MeshStandardMaterial({ color: 0x6d4c41 })
       );
-      palmTrunk.position.set(1.2, 1.2, -16);
+      palmTrunk.position.set(2.4, 1.2, -14.8);
       this.scene.add(palmTrunk);
 
       const palmCrown = new THREE.Mesh(
         new THREE.ConeGeometry(1.6, 1.4, 7),
         new THREE.MeshStandardMaterial({ color: 0x2e7d32 })
       );
-      palmCrown.position.set(1.2, 3.1, -16);
+      palmCrown.position.set(2.4, 3.1, -14.8);
       this.scene.add(palmCrown);
 
       // Player Root Group (Hosts Dying.fbx)
@@ -942,16 +964,35 @@
       playerGroup.position.set(0, 0, 4.5);
       this.scene.add(playerGroup);
 
+      // Opposite Player / Enemy Root Group (Also Hosts Dying.fbx)
+      const enemyGroup = new THREE.Group();
+      enemyGroup.position.set(0, 0.4, -13.5);
+      this.scene.add(enemyGroup);
+
       const g3d = {
         playerGroup,
+        playerRig: null,
         playerMixer: null,
-        dyingAction: null,
-        dyingAnimPlaying: false,
-        enemyGroup: null,
+        playerDyingAction: null,
+        playerDyingPlaying: false,
+
+        enemyGroup,
+        enemyRig: null,
+        enemyMixer: null,
+        enemyDyingAction: null,
+        enemyDyingPlaying: false,
+
+        playerAimArrow: null,
+        enemyAimArrow: null,
+
         covers3D: [],
         barrelMesh: null,
         barrelIntact: true,
+
         laserLine: null,
+        laserDot: null,
+        laserAimWorld: new THREE.Vector3(0, 1.0, 2.0),
+
         cashMesh: null,
         cashCollected: false,
         medMesh: null,
@@ -959,62 +1000,106 @@
         debris: []
       };
 
-      const attachPlayerFbx = (fbxModel, clip) => {
-        if (!fbxModel) return;
-        playerGroup.clear();
-        playerGroup.add(fbxModel);
+      const createAimArrow = (colorHex) => {
+        const arrowGroup = new THREE.Group();
+        const shaft = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.06, 0.06, 0.9, 8),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        shaft.rotation.x = Math.PI / 2;
+        shaft.position.z = 0.45;
+        arrowGroup.add(shaft);
 
+        const tip = new THREE.Mesh(
+          new THREE.ConeGeometry(0.18, 0.4, 8),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        tip.rotation.x = Math.PI / 2;
+        tip.position.z = 1.0;
+        arrowGroup.add(tip);
+        return arrowGroup;
+      };
+
+      // Player gun/aim arrow
+      const playerAimArrow = createAimArrow(0x00e5ff);
+      playerAimArrow.position.set(0, 1.35, 5.2);
+      this.scene.add(playerAimArrow);
+      g3d.playerAimArrow = playerAimArrow;
+
+      // Enemy gun/aim arrow showing where enemy is aiming
+      const enemyAimArrow = createAimArrow(0xff1744);
+      enemyAimArrow.position.set(0, 1.45, -12.3);
+      this.scene.add(enemyAimArrow);
+      g3d.enemyAimArrow = enemyAimArrow;
+
+      const setupCharacterRig = (targetGroup, clip, isEnemy) => {
+        if (!this.cachedFbxModel) return null;
+        const rig = cloneSkinnedModel(this.cachedFbxModel);
+        if (!rig) return null;
+
+        // Player faces toward enemy (-Z -> yaw PI); Enemy faces toward player (+Z -> yaw 0)
+        rig.rotation.y = isEnemy ? 0 : Math.PI;
+
+        // Give opposite player a distinct tint so both characters are clearly distinguishable
+        if (isEnemy) {
+          rig.traverse((child) => {
+            if (child.isMesh && child.material) {
+              child.material = child.material.clone();
+              if (child.material.color) {
+                child.material.color.offsetHSL(0.55, 0.15, -0.05);
+              }
+            }
+          });
+        }
+
+        targetGroup.clear();
+        targetGroup.add(rig);
+
+        let mixer = null;
+        let action = null;
         if (clip) {
-          const mixer = new THREE.AnimationMixer(fbxModel);
-          const action = mixer.clipAction(clip);
+          mixer = new THREE.AnimationMixer(rig);
+          action = mixer.clipAction(clip);
           action.setLoop(THREE.LoopOnce, 1);
           action.clampWhenFinished = true;
-          // Show standing starting pose of Dying.fbx at frame 0
           action.reset();
           action.play();
           mixer.update(0.01);
           action.paused = true;
+        }
+        return { rig, mixer, action };
+      };
 
-          g3d.playerMixer = mixer;
-          g3d.dyingAction = action;
+      const applyBothRigs = (clip) => {
+        const pSetup = setupCharacterRig(playerGroup, clip, false);
+        if (pSetup) {
+          g3d.playerRig = pSetup.rig;
+          g3d.playerMixer = pSetup.mixer;
+          g3d.playerDyingAction = pSetup.action;
+        }
+        const eSetup = setupCharacterRig(enemyGroup, clip, true);
+        if (eSetup) {
+          g3d.enemyRig = eSetup.rig;
+          g3d.enemyMixer = eSetup.mixer;
+          g3d.enemyDyingAction = eSetup.action;
         }
       };
 
       if (this.cachedFbxModel) {
-        attachPlayerFbx(this.cachedFbxModel, this.cachedFbxClip);
+        applyBothRigs(this.cachedFbxClip);
       } else {
         this.preloadDyingFbx().then((res) => {
           if (res && res.fbx && this.battle && this.battle.g3d === g3d) {
-            attachPlayerFbx(res.fbx, res.clip);
+            applyBothRigs(res.clip);
           }
         });
       }
 
-      // Enemy Character on Island
-      const enemyGroup = new THREE.Group();
-      const eBody = new THREE.Mesh(
-        new THREE.BoxGeometry(0.95, 1.3, 0.6),
-        new THREE.MeshStandardMaterial({ color: 0x37474f })
-      );
-      eBody.position.y = 0.95;
-      enemyGroup.add(eBody);
-
-      const eHead = new THREE.Mesh(
-        new THREE.BoxGeometry(0.65, 0.65, 0.65),
-        new THREE.MeshStandardMaterial({ color: 0xf5cba7 })
-      );
-      eHead.position.y = 1.9;
-      enemyGroup.add(eHead);
-
-      enemyGroup.position.set(0, 0.4, -15.5);
-      this.scene.add(enemyGroup);
-      g3d.enemyGroup = enemyGroup;
-
       // Destructible 3D Brick Covers
       const brickMat = new THREE.MeshStandardMaterial({ color: 0x8d99ae, roughness: 0.8 });
       g3d.covers3D = [-4.2, 0, 4.2].map((xPos) => {
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.3, 0.7), brickMat.clone());
-        mesh.position.set(xPos, 0.65, 1.5);
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.45, 0.75), brickMat.clone());
+        mesh.position.set(xPos, 0.72, 1.5);
         mesh.castShadow = true;
         this.scene.add(mesh);
         return { mesh, hp: 60 };
@@ -1025,14 +1110,14 @@
         new THREE.CylinderGeometry(0.55, 0.55, 1.35, 14),
         new THREE.MeshStandardMaterial({ color: 0xd32f2f })
       );
-      barrelMesh.position.set(2.4, 1.0, -15.2);
+      barrelMesh.position.set(2.2, 1.0, -13.2);
       this.scene.add(barrelMesh);
       g3d.barrelMesh = barrelMesh;
 
-      // Enemy Red Laser Line
+      // Enemy Laser Line & Aim Target Dot (tracks enemy's current aim point, NOT stuck to player)
       const laserGeo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0, 1.8, -15.5),
-        new THREE.Vector3(0, 1.1, 4.5)
+        new THREE.Vector3(0, 1.5, -13.5),
+        new THREE.Vector3(0, 1.0, 2.0)
       ]);
       const laserMat = new THREE.LineBasicMaterial({ color: 0xff1744 });
       const laserLine = new THREE.Line(laserGeo, laserMat);
@@ -1040,12 +1125,20 @@
       this.scene.add(laserLine);
       g3d.laserLine = laserLine;
 
+      const laserDot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xff1744 })
+      );
+      laserDot.visible = false;
+      this.scene.add(laserDot);
+      g3d.laserDot = laserDot;
+
       // Cash & Medkit Pickups in 3D
       const cashMesh = new THREE.Mesh(
         new THREE.BoxGeometry(0.7, 0.35, 0.45),
         new THREE.MeshStandardMaterial({ color: 0x2e7d32, emissive: 0x1b5e20 })
       );
-      cashMesh.position.set(-2.5, 0.25, 3.2);
+      cashMesh.position.set(-2.4, 0.25, 3.2);
       this.scene.add(cashMesh);
       g3d.cashMesh = cashMesh;
 
@@ -1053,46 +1146,66 @@
         new THREE.BoxGeometry(0.7, 0.45, 0.6),
         new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x455a64 })
       );
-      medMesh.position.set(2.5, 0.25, 3.2);
+      medMesh.position.set(2.4, 0.25, 3.2);
       this.scene.add(medMesh);
       g3d.medMesh = medMesh;
 
       return g3d;
     }
 
-    resetPlayerToStandingPose() {
+    resetCharacterPose(target = "player") {
       const b = this.battle;
       if (!b || !b.g3d) return;
-      b.g3d.dyingAnimPlaying = false;
-      b.playerStunned = false;
-      if (b.g3d.dyingAction && b.g3d.playerMixer) {
-        b.g3d.dyingAction.stop();
-        b.g3d.dyingAction.reset();
-        b.g3d.dyingAction.play();
-        b.g3d.playerMixer.update(0.01);
-        b.g3d.dyingAction.paused = true;
+
+      if (target === "player") {
+        b.g3d.playerDyingPlaying = false;
+        b.playerKnockedDown = false;
+        if (b.g3d.playerDyingAction && b.g3d.playerMixer) {
+          const act = b.g3d.playerDyingAction;
+          act.stop();
+          act.reset();
+          act.play();
+          b.g3d.playerMixer.update(0.01);
+          act.paused = true;
+        }
+      } else if (target === "enemy") {
+        b.g3d.enemyDyingPlaying = false;
+        b.enemyKnockedDown = false;
+        if (b.g3d.enemyDyingAction && b.g3d.enemyMixer) {
+          const act = b.g3d.enemyDyingAction;
+          act.stop();
+          act.reset();
+          act.play();
+          b.g3d.enemyMixer.update(0.01);
+          act.paused = true;
+        }
       }
     }
 
-    triggerPlayerDyingAnimation(isFinalDeath = false) {
+    triggerCharacterDeathAnimation(target = "player", isFinalDeath = false) {
       const b = this.battle;
       if (!b || !b.g3d) return;
 
-      // Screen red hit pulse
-      if (this.screens.gameplay) {
+      if (target === "player" && this.screens.gameplay) {
         this.screens.gameplay.classList.remove("hit-flash");
         void this.screens.gameplay.offsetWidth;
         this.screens.gameplay.classList.add("hit-flash");
       }
 
-      if (b.g3d.dyingAction && b.g3d.playerMixer) {
-        b.g3d.dyingAnimPlaying = true;
-        const action = b.g3d.dyingAction;
+      const mixer = target === "player" ? b.g3d.playerMixer : b.g3d.enemyMixer;
+      const action = target === "player" ? b.g3d.playerDyingAction : b.g3d.enemyDyingAction;
+
+      if (target === "player") {
+        b.g3d.playerDyingPlaying = true;
+      } else {
+        b.g3d.enemyDyingPlaying = true;
+      }
+
+      if (action && mixer) {
         action.stop();
         action.reset();
         action.setLoop(THREE.LoopOnce, 1);
         action.clampWhenFinished = true;
-        // Play faster on round hit so player falls down before next turn; normal speed on final death
         action.timeScale = isFinalDeath ? 1.15 : 1.75;
         action.paused = false;
         action.play();
@@ -1119,22 +1232,31 @@
     }
 
     begin3DGameplay({ area, stats, skin, rival, enemyHp, enemyAtk }) {
+      clearTimeout(this.turnTimer);
       this.showScreen("gameplay");
       const g3d = this.initThreeScene(area);
 
       this.battle = {
         area,
         round: 1,
-        phase: "PLAYER_SHOOT",
+        phase: "PLAYER_SHOOT", // "PLAYER_SHOOT" | "ENEMY_SHOOT" | "KNOCKDOWN_TRANSITION" | "FINAL_DYING" | "ENDED"
         phaseTimer: 0,
+        transitionTimer: 0,
+        pendingWinAfterFinalDeath: false,
+
         playerHp: stats.hp,
         playerMaxHp: stats.hp,
         playerAtk: stats.atk,
-        playerStunned: false,
+        playerChances: MAX_CHANCES,
+        playerKnockedDown: false,
+
         enemyHp,
         enemyMaxHp: enemyHp,
         enemyAtk,
         enemyName: rival.name,
+        enemyChances: MAX_CHANCES,
+        enemyKnockedDown: false,
+
         ammo: 3,
         maxAmmo: 3,
         aimYaw: 0,
@@ -1142,11 +1264,18 @@
         draggingAim: false,
         lastX: 0,
         lastY: 0,
+
         enemyX: 0,
         enemyDir: 1,
+
+        // Enemy laser aim state (sweeps across field so player can dodge)
+        laserSweepAngle: 0,
+        laserSweepDir: 1,
+        laserCheckCooldown: 0.65,
+        laserFiredOnCurrentPass: false,
+
         joyDx: 0,
         joyDy: 0,
-        enemyCooldown: 0.7,
         collectedCash: 0,
         g3d
       };
@@ -1168,9 +1297,7 @@
         if (this.renderer && this.scene && this.camera) {
           this.renderer.render(this.scene, this.camera);
         }
-        if (this.battle && this.battle.phase !== "ENDED" && this.battle.phase !== "FINAL_DYING") {
-          this.animFrameId = requestAnimationFrame(loop);
-        } else if (this.battle && this.battle.phase === "FINAL_DYING") {
+        if (this.battle && this.battle.phase !== "ENDED") {
           this.animFrameId = requestAnimationFrame(loop);
         }
       };
@@ -1179,28 +1306,50 @@
 
     setPhase(newPhase) {
       const b = this.battle;
-      if (!b) return;
+      if (!b || b.phase === "ENDED") return;
+      clearTimeout(this.turnTimer);
+
       b.phase = newPhase;
       b.phaseTimer = 0;
 
       if (newPhase === "PLAYER_SHOOT") {
-        // Restore player to standing position when new turn begins
-        this.resetPlayerToStandingPose();
+        // Stand both characters back up cleanly at start of turn
+        this.resetCharacterPose("player");
+        this.resetCharacterPose("enemy");
+
         b.ammo = b.maxAmmo;
         b.aimYaw = 0;
         b.aimPitch = 0;
-        if (this.phaseBanner) this.phaseBanner.textContent = "ENEMY IS HIDING — AIM & SHOOT";
+
+        if (this.phaseBanner) {
+          this.phaseBanner.textContent = `YOUR TURN (${b.playerChances}/${MAX_CHANCES} CHANCES) — AIM & SHOOT`;
+        }
         if (this.shootingControls) this.shootingControls.classList.remove("hidden");
         if (this.hidingControls) this.hidingControls.classList.add("hidden");
         if (this.scopeOverlay3D) this.scopeOverlay3D.style.display = "block";
-        if (b.g3d && b.g3d.laserLine) b.g3d.laserLine.visible = false;
+        if (b.g3d) {
+          if (b.g3d.laserLine) b.g3d.laserLine.visible = false;
+          if (b.g3d.laserDot) b.g3d.laserDot.visible = false;
+        }
       } else if (newPhase === "ENEMY_SHOOT") {
-        this.resetPlayerToStandingPose();
-        if (this.phaseBanner) this.phaseBanner.textContent = "ENEMY IS SHOOTING — HIDE!";
+        this.resetCharacterPose("player");
+        this.resetCharacterPose("enemy");
+
+        b.laserSweepAngle = -0.55;
+        b.laserSweepDir = 1;
+        b.laserCheckCooldown = 0.45;
+        b.laserFiredOnCurrentPass = false;
+
+        if (this.phaseBanner) {
+          this.phaseBanner.textContent = `ENEMY AIMING (${b.enemyChances}/${MAX_CHANCES} CHANCES) — DODGE LASER!`;
+        }
         if (this.shootingControls) this.shootingControls.classList.add("hidden");
         if (this.hidingControls) this.hidingControls.classList.remove("hidden");
         if (this.scopeOverlay3D) this.scopeOverlay3D.style.display = "none";
-        if (b.g3d && b.g3d.laserLine) b.g3d.laserLine.visible = true;
+        if (b.g3d) {
+          if (b.g3d.laserLine) b.g3d.laserLine.visible = true;
+          if (b.g3d.laserDot) b.g3d.laserDot.visible = true;
+        }
       }
       this.syncBattleHud();
     }
@@ -1214,6 +1363,75 @@
       }, 950);
     }
 
+    // Handle first-bullet knockdown + stand-up + turn switch or final death
+    handleCharacterShotHit(victim, damage, calloutPrefix = "HIT") {
+      const b = this.battle;
+      if (!b || !b.g3d) return;
+
+      if (victim === "enemy") {
+        b.enemyHp = Math.max(0, b.enemyHp - damage);
+        b.enemyChances = Math.max(0, b.enemyChances - 1);
+        b.enemyKnockedDown = true;
+        this.spawn3DDebris(b.g3d.enemyGroup.position, 0xffeb3b);
+        this.syncBattleHud();
+
+        if (b.enemyHp <= 0 || b.enemyChances <= 0) {
+          b.enemyHp = 0;
+          b.enemyChances = 0;
+          b.phase = "FINAL_DYING";
+          b.transitionTimer = 0;
+          b.pendingWinAfterFinalDeath = true;
+          if (this.shootingControls) this.shootingControls.classList.add("hidden");
+          if (this.scopeOverlay3D) this.scopeOverlay3D.style.display = "none";
+          if (this.phaseBanner) this.phaseBanner.textContent = "ENEMY ELIMINATED!";
+          this.showShotCallout(`${calloutPrefix}! ELIMINATED!`);
+          this.triggerCharacterDeathAnimation("enemy", true);
+          this.syncBattleHud();
+          return;
+        }
+
+        // First bullet hit: fall down -> stand up -> switch turn to ENEMY_SHOOT
+        this.showShotCallout(`${calloutPrefix}! -${damage} HP (CHANCES LEFT: ${b.enemyChances})`);
+        b.phase = "KNOCKDOWN_TRANSITION";
+        b.transitionTimer = 0;
+        b.nextPhaseAfterKnockdown = "ENEMY_SHOOT";
+        if (this.shootingControls) this.shootingControls.classList.add("hidden");
+        if (this.scopeOverlay3D) this.scopeOverlay3D.style.display = "none";
+        this.triggerCharacterDeathAnimation("enemy", false);
+      } else if (victim === "player") {
+        b.playerHp = Math.max(0, b.playerHp - damage);
+        b.playerChances = Math.max(0, b.playerChances - 1);
+        b.playerKnockedDown = true;
+        this.sound.playPlayerHit();
+        this.spawn3DDebris(b.g3d.playerGroup.position, 0xff5252);
+        this.syncBattleHud();
+
+        if (b.g3d.laserLine) b.g3d.laserLine.visible = false;
+        if (b.g3d.laserDot) b.g3d.laserDot.visible = false;
+        if (this.hidingControls) this.hidingControls.classList.add("hidden");
+
+        if (b.playerHp <= 0 || b.playerChances <= 0) {
+          b.playerHp = 0;
+          b.playerChances = 0;
+          b.phase = "FINAL_DYING";
+          b.transitionTimer = 0;
+          b.pendingWinAfterFinalDeath = false;
+          if (this.phaseBanner) this.phaseBanner.textContent = "YOU WERE ELIMINATED!";
+          this.showShotCallout(`${calloutPrefix}! ELIMINATED!`);
+          this.triggerCharacterDeathAnimation("player", true);
+          this.syncBattleHud();
+          return;
+        }
+
+        // First bullet hit: fall down -> stand up -> switch turn to PLAYER_SHOOT
+        this.showShotCallout(`${calloutPrefix}! -${damage} HP (CHANCES LEFT: ${b.playerChances})`);
+        b.phase = "KNOCKDOWN_TRANSITION";
+        b.transitionTimer = 0;
+        b.nextPhaseAfterKnockdown = "PLAYER_SHOOT";
+        this.triggerCharacterDeathAnimation("player", false);
+      }
+    }
+
     firePlayerShot() {
       const b = this.battle;
       if (!b || b.phase !== "PLAYER_SHOOT" || b.ammo <= 0 || !b.g3d) return;
@@ -1222,34 +1440,37 @@
 
       const ex = b.g3d.enemyGroup.position.x;
       const targetYaw = -ex * 0.055;
-      const hitEnemy = Math.abs(b.aimYaw - targetYaw) < 0.055 && Math.abs(b.aimPitch) < 0.09;
+      const hitEnemy = Math.abs(b.aimYaw - targetYaw) < 0.065 && Math.abs(b.aimPitch) < 0.1;
 
       const barrelYaw = -b.g3d.barrelMesh.position.x * 0.055;
-      const hitBarrel = b.g3d.barrelIntact && Math.abs(b.aimYaw - barrelYaw) < 0.055 && Math.abs(b.aimPitch) < 0.09;
+      const hitBarrel = b.g3d.barrelIntact && Math.abs(b.aimYaw - barrelYaw) < 0.065 && Math.abs(b.aimPitch) < 0.1;
 
       if (hitBarrel) {
         b.g3d.barrelIntact = false;
         b.g3d.barrelMesh.visible = false;
         const dmg = Math.round(b.playerAtk * 1.65);
-        b.enemyHp = Math.max(0, b.enemyHp - dmg);
         this.sound.playExplosion();
         this.spawn3DDebris(b.g3d.barrelMesh.position, 0xff5722);
-        this.showShotCallout(`BARREL SHOT! -${dmg}`);
-      } else if (hitEnemy) {
-        const isHead = b.aimPitch > 0.025;
-        const dmg = isHead ? Math.round(b.playerAtk * 1.4) : b.playerAtk;
-        b.enemyHp = Math.max(0, b.enemyHp - dmg);
-        this.spawn3DDebris(b.g3d.enemyGroup.position, 0xffeb3b);
-        this.showShotCallout(`${isHead ? "HEADSHOT" : "BODY SHOT"}! -${dmg}`);
-      } else {
-        this.showShotCallout("MISS!");
+        this.handleCharacterShotHit("enemy", dmg, "BARREL BLAST");
+        return;
       }
 
+      if (hitEnemy) {
+        const isHead = b.aimPitch > 0.025;
+        const dmg = isHead ? Math.round(b.playerAtk * 1.4) : b.playerAtk;
+        this.handleCharacterShotHit("enemy", dmg, isHead ? "HEADSHOT" : "BULLET HIT");
+        return;
+      }
+
+      this.showShotCallout("MISS!");
       this.syncBattleHud();
-      if (b.enemyHp <= 0) return this.finishMatch(true);
+
       if (b.ammo <= 0) {
-        setTimeout(() => {
-          if (this.battle && this.battle.phase === "PLAYER_SHOOT") this.setPhase("ENEMY_SHOOT");
+        clearTimeout(this.turnTimer);
+        this.turnTimer = setTimeout(() => {
+          if (this.battle === b && b.phase === "PLAYER_SHOOT") {
+            this.setPhase("ENEMY_SHOOT");
+          }
         }, 650);
       }
     }
@@ -1259,9 +1480,12 @@
       if (!b || b.phase === "ENDED" || !b.g3d || !this.camera) return;
       b.phaseTimer += dt;
 
-      // Advance Dying.fbx AnimationMixer every frame when active
-      if (b.g3d.playerMixer && b.g3d.dyingAnimPlaying) {
+      // Advance both players' Dying.fbx AnimationMixers every frame
+      if (b.g3d.playerMixer && b.g3d.playerDyingPlaying) {
         b.g3d.playerMixer.update(dt);
+      }
+      if (b.g3d.enemyMixer && b.g3d.enemyDyingPlaying) {
+        b.g3d.enemyMixer.update(dt);
       }
 
       // Update 3D debris
@@ -1280,37 +1504,56 @@
         return true;
       });
 
-      // Final Death Sequence: let Dying.fbx fall finish before Defeat modal
+      // Keep Player Aim Arrow aligned with player & aimYaw/aimPitch
+      if (b.g3d.playerAimArrow) {
+        const pPos = b.g3d.playerGroup.position;
+        b.g3d.playerAimArrow.position.set(pPos.x, 1.35 + b.aimPitch * 4, pPos.z + 0.65);
+        b.g3d.playerAimArrow.rotation.set(-b.aimPitch * 2.5, Math.PI - b.aimYaw * 1.4, 0);
+      }
+
+      // Final Death Sequence: let Dying.fbx fall finish cleanly before Result screen
       if (b.phase === "FINAL_DYING") {
-        this.camera.position.set(0, 4.4, 9.2);
-        this.camera.lookAt(b.g3d.playerGroup.position.x, 0.7, b.g3d.playerGroup.position.z);
-        if (b.phaseTimer >= 1.9) {
-          this.finishMatch(false);
+        b.transitionTimer += dt;
+        const focusGroup = b.pendingWinAfterFinalDeath ? b.g3d.enemyGroup : b.g3d.playerGroup;
+        this.camera.position.set(focusGroup.position.x * 0.4, 4.5, focusGroup.position.z + 5.2);
+        this.camera.lookAt(focusGroup.position.x, 0.75, focusGroup.position.z);
+        if (b.transitionTimer >= 1.85) {
+          this.finishMatch(b.pendingWinAfterFinalDeath);
         }
         return;
       }
 
-      // Enemy strafes on distant island
-      b.enemyX += b.enemyDir * 2.2 * dt;
+      // Knockdown Transition: character fell from first bullet, stands back up, then turn switches
+      if (b.phase === "KNOCKDOWN_TRANSITION") {
+        b.transitionTimer += dt;
+        if (b.transitionTimer >= 1.35) {
+          b.round += 1;
+          this.setPhase(b.nextPhaseAfterKnockdown || "PLAYER_SHOOT");
+        }
+        return;
+      }
+
+      // Enemy strafes on island
+      b.enemyX += b.enemyDir * 2.3 * dt;
       if (b.enemyX > 3.2) { b.enemyX = 3.2; b.enemyDir = -1; }
       if (b.enemyX < -3.2) { b.enemyX = -3.2; b.enemyDir = 1; }
       b.g3d.enemyGroup.position.x = b.enemyX;
 
       if (b.phase === "PLAYER_SHOOT") {
-        this.camera.position.set(0, 2.3, 6.2);
-        this.camera.lookAt(b.aimYaw * 36, 1.5 + b.aimPitch * 24, -15.5);
-        if (b.phaseTimer > 9.5) this.setPhase("ENEMY_SHOOT");
+        this.camera.position.set(0, 2.35, 6.4);
+        this.camera.lookAt(b.aimYaw * 36, 1.5 + b.aimPitch * 24, -13.5);
+        if (b.phaseTimer > 9.5) {
+          this.setPhase("ENEMY_SHOOT");
+        }
       } else if (b.phase === "ENEMY_SHOOT") {
-        this.camera.position.set(0, 6.2, 11.2);
+        this.camera.position.set(0, 6.4, 11.4);
         this.camera.lookAt(0, 1.0, -2.5);
 
         const pPos = b.g3d.playerGroup.position;
 
-        // Allow movement only when player is not knocked down by a bullet hit
-        if (!b.playerStunned) {
-          pPos.x = Math.max(-6.5, Math.min(6.5, pPos.x + b.joyDx * 5.2 * dt));
-          pPos.z = Math.max(-1.0, Math.min(6.5, pPos.z - b.joyDy * 5.2 * dt));
-        }
+        // Player movement via virtual joystick
+        pPos.x = Math.max(-6.8, Math.min(6.8, pPos.x + b.joyDx * 5.6 * dt));
+        pPos.z = Math.max(-1.0, Math.min(6.6, pPos.z - b.joyDy * 5.6 * dt));
 
         // Pickups
         if (!b.g3d.cashCollected && pPos.distanceTo(b.g3d.cashMesh.position) < 1.5) {
@@ -1329,60 +1572,96 @@
           this.syncBattleHud();
         }
 
-        // Update red laser line toward player
-        const posAttr = b.g3d.laserLine.geometry.getAttribute("position");
-        posAttr.setXYZ(0, b.g3d.enemyGroup.position.x, 1.7, -15.5);
-        posAttr.setXYZ(1, pPos.x, 1.1, pPos.z);
-        posAttr.needsUpdate = true;
+        // Enemy sweeps its laser aim across the field (NOT stuck to player)
+        b.laserSweepAngle += b.laserSweepDir * 0.72 * dt;
+        if (b.laserSweepAngle > 0.65) {
+          b.laserSweepAngle = 0.65;
+          b.laserSweepDir = -1;
+        } else if (b.laserSweepAngle < -0.65) {
+          b.laserSweepAngle = -0.65;
+          b.laserSweepDir = 1;
+        }
 
-        b.enemyCooldown -= dt;
-        if (b.enemyCooldown <= 0 && !b.playerStunned) {
-          b.enemyCooldown = 1.65;
-          const blockedByWall = b.g3d.covers3D.find(
-            (c) => c.hp > 0 && Math.abs(c.mesh.position.x - pPos.x) < 1.35 && pPos.z > c.mesh.position.z
-          );
-          if (blockedByWall) {
-            blockedByWall.hp = Math.max(0, blockedByWall.hp - 24);
-            this.sound.playBrickBreak();
-            this.spawn3DDebris(blockedByWall.mesh.position, 0x90a4ae);
-            if (blockedByWall.hp <= 0) {
-              blockedByWall.mesh.visible = false;
-              this.showShotCallout("3D COVER DESTROYED!");
-            }
-          } else {
-            // Bullet hit! Reduce HP and trigger Dying.fbx fall animation every hit
-            const dmg = Math.max(6, Math.round(b.enemyAtk * 0.35));
-            b.playerHp = Math.max(0, b.playerHp - dmg);
-            this.sound.playPlayerHit();
-            this.spawn3DDebris(pPos, 0xff5252);
-            this.showShotCallout(`HIT! -${dmg} HP`);
-            this.syncBattleHud();
+        const originX = b.g3d.enemyGroup.position.x;
+        const originY = 1.45;
+        const originZ = b.g3d.enemyGroup.position.z;
 
-            if (b.playerHp <= 0) {
-              // Final death: play full Dying.fbx animation and clamp on last frame
-              b.playerStunned = true;
-              b.phase = "FINAL_DYING";
-              b.phaseTimer = 0;
-              if (b.g3d.laserLine) b.g3d.laserLine.visible = false;
-              if (this.hidingControls) this.hidingControls.classList.add("hidden");
-              if (this.phaseBanner) this.phaseBanner.textContent = "ELIMINATED!";
-              this.triggerPlayerDyingAnimation(true);
-              return;
-            } else {
-              // Round hit: play Dying.fbx fall, then end turn & start player's next round
-              b.playerStunned = true;
-              this.triggerPlayerDyingAnimation(false);
-              setTimeout(() => {
-                if (this.battle === b && b.phase === "ENEMY_SHOOT" && b.playerHp > 0) {
-                  b.round += 1;
-                  this.setPhase("PLAYER_SHOOT");
-                }
-              }, 1350);
+        // Compute world aim point along enemy's current yaw
+        const aimDist = 18.0;
+        let targetX = originX + Math.sin(b.laserSweepAngle) * aimDist;
+        let targetZ = originZ + Math.cos(b.laserSweepAngle) * aimDist;
+        let targetY = 1.05;
+
+        // Check if laser ray is blocked by an intact 3D brick cover
+        const rayDirX = Math.sin(b.laserSweepAngle);
+        const rayDirZ = Math.cos(b.laserSweepAngle);
+
+        let hitCover = null;
+        if (Math.abs(rayDirZ) > 0.001) {
+          for (const c of b.g3d.covers3D) {
+            if (c.hp <= 0) continue;
+            const t = (c.mesh.position.z - originZ) / rayDirZ;
+            if (t > 0 && t < aimDist) {
+              const hitX = originX + rayDirX * t;
+              if (Math.abs(hitX - c.mesh.position.x) <= 1.35) {
+                hitCover = { cover: c, t, hitX, hitZ: c.mesh.position.z };
+                break;
+              }
             }
           }
         }
 
-        if (!b.playerStunned && b.phaseTimer > 6.5) {
+        if (hitCover) {
+          targetX = hitCover.hitX;
+          targetZ = hitCover.hitZ;
+        }
+
+        b.g3d.laserAimWorld.set(targetX, targetY, targetZ);
+
+        if (b.g3d.laserLine) {
+          const posAttr = b.g3d.laserLine.geometry.getAttribute("position");
+          posAttr.setXYZ(0, originX, originY, originZ);
+          posAttr.setXYZ(1, targetX, targetY, targetZ);
+          posAttr.needsUpdate = true;
+        }
+
+        if (b.g3d.laserDot) {
+          b.g3d.laserDot.position.set(targetX, targetY, targetZ);
+        }
+
+        // Point Enemy Aim Arrow toward where the enemy is actually aiming
+        if (b.g3d.enemyAimArrow) {
+          b.g3d.enemyAimArrow.position.set(originX, 1.45, originZ + 0.95);
+          b.g3d.enemyAimArrow.lookAt(targetX, 1.45, targetZ);
+        }
+
+        // Check if enemy's current aim point lands on player (and isn't behind a cover)
+        const distLaserToPlayerXZ = Math.hypot(targetX - pPos.x, targetZ - pPos.z);
+        const playerBehindCover = b.g3d.covers3D.some(
+          (c) => c.hp > 0 && Math.abs(c.mesh.position.x - pPos.x) < 1.35 && pPos.z > c.mesh.position.z
+        );
+
+        b.laserCheckCooldown -= dt;
+        if (b.laserCheckCooldown <= 0) {
+          b.laserCheckCooldown = 0.25;
+
+          if (hitCover && distLaserToPlayerXZ < 1.6) {
+            hitCover.cover.hp = Math.max(0, hitCover.cover.hp - 20);
+            this.sound.playBrickBreak();
+            this.spawn3DDebris(hitCover.cover.mesh.position, 0x90a4ae);
+            if (hitCover.cover.hp <= 0) {
+              hitCover.cover.mesh.visible = false;
+              this.showShotCallout("3D COVER DESTROYED!");
+            }
+          } else if (!playerBehindCover && distLaserToPlayerXZ < 1.15) {
+            const dmg = Math.max(8, Math.round(b.enemyAtk * 0.35));
+            this.handleCharacterShotHit("player", dmg, "LASER SHOT HIT");
+            return;
+          }
+        }
+
+        // If enemy turn timer expires without hitting player, switch back to PLAYER_SHOOT
+        if (b.phaseTimer > 7.5) {
           b.round += 1;
           this.setPhase("PLAYER_SHOOT");
         }
@@ -1393,9 +1672,9 @@
       const b = this.battle;
       if (!b) return;
       if (this.playerHpFill) this.playerHpFill.style.width = `${Math.max(0, Math.min(100, (b.playerHp / b.playerMaxHp) * 100))}%`;
-      if (this.playerHpText) this.playerHpText.textContent = String(b.playerHp);
+      if (this.playerHpText) this.playerHpText.textContent = `${b.playerHp} (${b.playerChances}♥)`;
       if (this.enemyHpFill) this.enemyHpFill.style.width = `${Math.max(0, Math.min(100, (b.enemyHp / b.enemyMaxHp) * 100))}%`;
-      if (this.enemyHpText) this.enemyHpText.textContent = String(b.enemyHp);
+      if (this.enemyHpText) this.enemyHpText.textContent = `${b.enemyHp} (${b.enemyChances}♥)`;
       if (this.roundBadge) this.roundBadge.textContent = `ROUND ${b.round}`;
 
       if (this.ammoIndicatorRow) {
@@ -1412,6 +1691,7 @@
       const b = this.battle;
       if (!b || b.phase === "ENDED") return;
       b.phase = "ENDED";
+      clearTimeout(this.turnTimer);
       cancelAnimationFrame(this.animFrameId);
       if (this.scopeOverlay3D) this.scopeOverlay3D.style.display = "none";
 
@@ -1580,6 +1860,7 @@
 
       if (this.quitMatchBtn) {
         this.quitMatchBtn.addEventListener("click", () => {
+          clearTimeout(this.turnTimer);
           if (this.battle) this.battle.phase = "ENDED";
           cancelAnimationFrame(this.animFrameId);
           this.showScreen("menu");
