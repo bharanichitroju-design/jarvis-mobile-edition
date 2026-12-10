@@ -1,10 +1,10 @@
 {
-  "id": "/",
+  "id": "/jarvis-mobile-edition/debo-app/",
   "name": "Debo — Knowledge & Legal Discussion",
   "short_name": "Debo",
   "description": "Bilingual Indian Legal Knowledge, AI Educator & Community Forum",
-  "start_url": "/index.html",
-  "scope": "/",
+  "start_url": "/jarvis-mobile-edition/debo-app/index.html",
+  "scope": "/jarvis-mobile-edition/debo-app/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f8fafc",
