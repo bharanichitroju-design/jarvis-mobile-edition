@@ -28,6 +28,12 @@ export default async function handler(req, res) {
     );
 
     const data = await geminiRes.json();
+    if (!geminiRes.ok) {
+      return res.status(geminiRes.status).json({
+        error: data?.error?.message || "Gemini API request failed"
+      });
+    }
+
     const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to generate response.";
     return res.status(200).json({ answer });
   } catch (err) {
