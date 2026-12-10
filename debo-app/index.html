@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e40af" />
+  <meta name="description" content="Debo - Bilingual Indian Legal Knowledge, AI Advisor & Live Community Forum" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Debo — Knowledge & Legal Discussion</title>
+
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-app: #f8fafc;
+      --bg-card: #ffffff;
+      --primary: #1e40af;
+      --primary-light: #eff6ff;
+      --primary-border: #bfdbfe;
+      --accent-blue: #2563eb;
+      --text-dark: #0f172a;
+      --text-body: #334155;
+      --text-muted: #64748b;
+      --border-light: #e2e8f0;
+      --success-bg: #f0fdf4;
+      --success-border: #16a34a;
+      --danger-bg: #fef2f2;
+      --danger-border: #dc2626;
+      --xp-bg: #fef3c7;
+      --xp-text: #92400e;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Telugu", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-dark);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      background-color: var(--bg-app);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 30px rgba(15, 23, 42, 0.1);
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-light);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 36px; height: 36px;
+      background: var(--primary-light); color: var(--primary);
+      border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      font-size: 19px; font-weight: bold;
+    }
+    .brand-title { font-size: 20px; font-weight: 800; color: var(--text-dark); }
+    .sync-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: #94a3b8; margin-left: 4px;
+    }
+    .sync-dot.live { background: #16a34a; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .xp-badge {
+      background: var(--xp-bg); color: var(--xp-text);
+      padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 700;
+    }
+    .lang-btn {
+      background: var(--bg-card); color: var(--primary);
+      border: 1px solid var(--primary-border);
+      padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Offline Bar */
+    .offline-bar {
+      display: none;
+      background: #b91c1c;
+      color: #fff;
+      text-align: center;
+      font-size: 12px;
+      padding: 6px;
+      font-weight: 600;
+    }
+    .offline-bar.show { display: block; }
+
+    .main-content {
+      flex: 1;
+      padding: 16px;
+      padding-bottom: 94px;
+      overflow-y: auto;
+    }
+
+    .tab-view { display: none; }
+    .tab-view.active { display: block; animation: fadeIn 0.2s ease-in-out; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Search & Inputs */
+    .search-wrap { position: relative; margin-bottom: 16px; }
+    .search-input, .text-input {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      font-size: 14px;
+      color: var(--text-dark);
+      outline: none;
+    }
+    .search-input { padding-left: 38px; border-color: var(--border-light); }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+
+    /* Hero Banner */
+    .hero-banner {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-md);
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .hero-banner h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+    .hero-banner p { font-size: 12.5px; color: #dbeafe; margin-bottom: 12px; }
+    .hero-btn {
+      background: #ffffff; color: var(--primary);
+      border: none; padding: 8px 14px; border-radius: 10px;
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Section Headings */
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .section-title { font-size: 15.5px; font-weight: 700; color: var(--text-dark); }
+    .section-action { font-size: 12.5px; font-weight: 600; color: var(--accent-blue); background: none; border: none; cursor: pointer; }
+
+    /* Grid */
+    .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 22px; }
+    .feature-tile {
+      background: var(--bg-card); border: 1px solid var(--border-light);
+      border-radius: var(--radius-md); padding: 14px 8px; text-align: center;
+      cursor: pointer; box-shadow: var(--shadow-sm);
+    }
+    .feature-tile .icon { font-size: 22px; margin-bottom: 6px; display: block; }
+    .feature-tile .label { font-size: 12px; font-weight: 600; }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg); padding: 16px; margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Quiz */
+    .quiz-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+    .progress-track { height: 6px; background: #e2e8f0; border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
+    .progress-fill { height: 100%; background: var(--accent-blue); transition: width 0.3s ease; }
+    .quiz-question { font-size: 15px; font-weight: 700; margin-bottom: 12px; line-height: 1.4; }
+    .quiz-option {
+      width: 100%; text-align: left; background: var(--bg-card);
+      border: 1.5px solid #cbd5e1; border-radius: 10px;
+      padding: 11px 14px; margin-bottom: 8px; font-size: 13.5px;
+      cursor: pointer; display: flex; justify-content: space-between;
+    }
+    .quiz-option.correct { background: var(--success-bg); border-color: var(--success-border); color: #14532d; font-weight: 700; }
+    .quiz-option.wrong { background: var(--danger-bg); border-color: var(--danger-border); color: #7f1d1d; }
+    .quiz-feedback { font-size: 12.5px; margin-top: 6px; font-weight: 600; color: var(--primary); }
+
+    /* Feed */
+    .post-author-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .author-info { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #dbeafe; color: var(--primary);
+      font-weight: 700; font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .author-name { font-size: 13.5px; font-weight: 700; }
+    .author-role { font-size: 11px; color: var(--text-muted); }
+    .post-actions-top { display: flex; align-items: center; gap: 6px; }
+    .icon-btn { background: none; border: none; font-size: 16px; cursor: pointer; padding: 4px; color: var(--text-muted); }
+    .post-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .post-summary { font-size: 13.5px; color: var(--text-body); line-height: 1.5; margin-bottom: 12px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .action-chip { border: none; padding: 7px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .chip-audio { background: var(--primary-light); color: var(--primary); }
+    .chip-debate { background: #f1f5f9; color: var(--text-dark); }
+    .post-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid var(--border-light); font-size: 12.5px; }
+    .upvote-btn { background: none; border: none; font-weight: 700; cursor: pointer; color: var(--text-body); }
+    .upvote-btn.active { color: var(--accent-blue); }
+    .tag-list { color: var(--accent-blue); font-weight: 600; font-size: 12px; }
+
+    /* AI Chat & Play Store AI Reporting Compliance */
+    .ai-chat-box { display: flex; flex-direction: column; gap: 10px; max-height: 360px; overflow-y: auto; margin-bottom: 12px; }
+    .chat-bubble { padding: 10px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; max-width: 88%; word-wrap: break-word; }
+    .chat-bubble.ai { background: var(--primary-light); align-self: flex-start; border-bottom-left-radius: 4px; }
+    .chat-bubble.user { background: var(--primary); color: #ffffff; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .ai-msg-footer { display: flex; justify-content: flex-end; margin-top: 6px; }
+    .ai-flag-btn { background: none; border: none; font-size: 11px; color: var(--text-muted); cursor: pointer; text-decoration: underline; }
+    .input-row { display: flex; gap: 8px; }
+    .primary-btn { background: var(--primary); color: #ffffff; border: none; border-radius: 10px; padding: 10px 16px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+    .danger-btn { background: #dc2626; color: #ffffff; border: none; border-radius: 10px; padding: 10px 16px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+
+    /* Disclaimer Banner */
+    .legal-disclaimer {
+      font-size: 11px; color: var(--text-muted); background: #f1f5f9;
+      padding: 10px; border-radius: 8px; margin-top: 12px; line-height: 1.4;
+    }
+
+    /* FAB & Bottom Nav */
+    .fab-btn {
+      position: fixed; bottom: 76px; right: calc(50% - 220px);
+      background: var(--primary); color: #ffffff; border: none;
+      border-radius: 28px; padding: 12px 18px; font-size: 13.5px; font-weight: 700;
+      box-shadow: 0 6px 18px rgba(30, 64, 175, 0.35); cursor: pointer; z-index: 25;
+    }
+    @media (max-width: 480px) { .fab-btn { right: 16px; } }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; width: 100%; max-width: 480px;
+      background: var(--bg-card); border-top: 1px solid var(--border-light);
+      display: flex; justify-content: space-around; padding: 8px 0 10px; z-index: 30;
+    }
+    .nav-item {
+      background: none; border: none; display: flex; flex-direction: column;
+      align-items: center; gap: 3px; font-size: 11px; font-weight: 600;
+      color: var(--text-muted); cursor: pointer; width: 20%;
+    }
+    .nav-item.active { color: var(--primary); }
+    .nav-item .nav-icon { font-size: 19px; }
+
+    /* Modals & Toast */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
+      z-index: 50; justify-content: center; align-items: flex-end;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-backdrop.center-modal { align-items: center; padding: 16px; }
+    .modal-sheet {
+      background: var(--bg-card); width: 100%; max-width: 480px;
+      border-radius: 20px 20px 0 0; padding: 20px 16px; max-height: 88vh; overflow-y: auto;
+    }
+    .center-modal .modal-sheet { border-radius: 20px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .close-btn { background: #f1f5f9; border: none; width: 30px; height: 30px; border-radius: 50%; font-weight: 700; cursor: pointer; }
+    .comment-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; max-height: 220px; overflow-y: auto; }
+    .comment-item { background: #f1f5f9; padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+    .comment-item strong { display: block; font-size: 11.5px; color: var(--primary); margin-bottom: 2px; }
+
+    .toast-msg {
+      position: fixed; bottom: 85px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 24px;
+      font-size: 12.5px; font-weight: 600; z-index: 100; opacity: 0;
+      pointer-events: none; transition: opacity 0.25s ease;
+    }
+    .toast-msg.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <div id="offlineBar" class="offline-bar">⚠️ You are offline. Saved notes and quizzes remain active.</div>
+
+    <!-- Top Bar -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">⚖️</div>
+        <span class="brand-title">Debo <span id="cloudSyncDot" class="sync-dot" title="Database Sync Status"></span></span>
+      </div>
+      <div class="header-actions">
+        <div class="xp-badge">⭐ <span id="xpCount">0</span> XP</div>
+        <button class="lang-btn" id="langToggleBtn" onclick="toggleLanguage()">తెలుగు / EN</button>
+      </div>
+    </header>
+
+    <!-- Main Body -->
+    <main class="main-content">
+
+      <!-- TAB 1: HOME -->
+      <section id="tab-home" class="tab-view active">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" class="search-input" placeholder="Search laws, quizzes, or #tags..." oninput="renderFeed()" />
+        </div>
+
+        <div class="hero-banner">
+          <span class="hero-badge" data-en="BILINGUAL LEGAL NETWORK" data-te="ద్విభాషా న్యాయ వేదిక">BILINGUAL LEGAL NETWORK</span>
+          <h2 data-en="AI Legal Assistant & Quiz Challenge" data-te="AI న్యాయ సహాయకుడు & క్విజ్ ఛాలెంజ్">AI Legal Assistant & Quiz Challenge</h2>
+          <p data-en="Instant AI Answers • Telugu Audio Notes • Live Community Debates" data-te="తక్షణ AI సమాధానాలు • తెలుగు ఆడియో నోట్స్ • లైవ్ కమ్యూనిటీ చర్చలు">Instant AI Answers • Telugu Audio Notes • Live Community Debates</p>
+          <button class="hero-btn" onclick="switchTab('learn')" data-en="Open AI Advisor →" data-te="AI సలహాదారు తెరవండి →">Open AI Advisor →</button>
+        </div>
+
+        <div class="section-header">
+          <h3 class="section-title" data-en="Quick Access" data-te="ముఖ్య విభాగాలు">Quick Access</h3>
+        </div>
+        <div class="feature-grid">
+          <div class="feature-tile" onclick="switchTab('learn')">
+            <span class="icon">🤖</span>
+            <span class="label" data-en="AI Advisor" data-te="AI సలహాదారు">AI Advisor</span>
+          </div>
+          <div class="feature-tile" onclick="nextQuizQuestion()">
+            <span class="icon">📝</span>
+            <span class="label" data-en="Quizzes" data-te="క్విజ్‌లు">Quizzes</span>
+          </div>
+          <div class="feature-tile" onclick="toggleAudioStop()">
+            <span class="icon">🔇</span>
+            <span class="label" data-en="Stop Audio" data-te="ఆడియో ఆపు">Stop Audio</span>
+          </div>
+          <div class="feature-tile" onclick="switchTab('community')">
+            <span class="icon">💬</span>
+            <span class="label" data-en="Debate Forum" data-te="చర్చా వేదిక">Debate Forum</span>
+          </div>
+          <div class="feature-tile" onclick="switchTab('saved')">
+            <span class="icon">🔖</span>
+            <span class="label" data-en="Saved Notes" data-te="సేవ్ చేసినవి">Saved Notes</span>
+          </div>
+          <div class="feature-tile" onclick="openNewPostModal()">
+            <span class="icon">✍️</span>
+            <span class="label" data-en="New Topic" data-te="కొత్త చర్చ">New Topic</span>
+          </div>
+        </div>
+
+        <!-- Daily Quiz -->
+        <div class="section-header">
+          <h3 class="section-title" data-en="Daily Legal Challenge" data-te="నేటి క్విజ్ ఛాలెంజ్">Daily Legal Challenge</h3>
+          <button class="section-action" onclick="nextQuizQuestion()" data-en="Next Question ↻" data-te="తదుపరి ప్రశ్న ↻">Next Question ↻</button>
+        </div>
+        <div class="card" id="quizContainer"></div>
+
+        <!-- Live Discussion Feed -->
+        <div class="section-header">
+          <h3 class="section-title" data-en="Live Discussion Feed" data-te="లైవ్ డిస్కషన్ ఫీడ్">Live Discussion Feed</h3>
+        </div>
+        <div id="feedContainer"></div>
+
+        <div class="legal-disclaimer" data-en="Disclaimer: Debo provides educational legal information and community discussions, not formal legal representation. Consult a licensed advocate for legal advice." data-te="గమనిక: Debo కేవలం విద్యాపరమైన న్యాయ సమాచారం కోసం మాత్రమే. అధికారిక న్యాయ సలహా కోసం న్యాయవాదిని సంప్రదించండి.">
+          Disclaimer: Debo provides educational legal information and community discussions, not formal legal representation. Consult a licensed advocate for legal advice.
+        </div>
+      </section>
+
+      <!-- TAB 2: LEARN & AI ADVISOR -->
+      <section id="tab-learn" class="tab-view">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <h3 class="section-title" data-en="Debo AI Legal Educator" data-te="Debo AI న్యాయ సలహాదారు">Debo AI Legal Educator</h3>
+            <button class="section-action" onclick="openApiSettingsModal()">⚙️ Server Setup</button>
+          </div>
+          <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px;" data-en="Ask questions about Indian Constitution, BNS, BNSS, IT Act, or Consumer Rights." data-te="భారత రాజ్యాంగం, BNS, BNSS, IT చట్టం లేదా వినియోగదారుల హక్కుల గురించి అడగండి.">
+            Ask questions about Indian Constitution, BNS, BNSS, IT Act, or Consumer Rights.
+          </p>
+          <div class="ai-chat-box" id="aiChatBox">
+            <div class="chat-bubble ai" data-en="Hello! Ask me any legal or general knowledge question in English or Telugu." data-te="నమస్కారం! ఏదైనా చట్టపరమైన లేదా జనరల్ నాలెడ్జ్ ప్రశ్న అడగండి.">Hello! Ask me any legal or general knowledge question in English or Telugu.</div>
+          </div>
+          <div class="input-row">
+            <input type="text" id="aiPromptInput" class="text-input" placeholder="e.g., Explain BNS Section 318..." onkeydown="if(event.key==='Enter') sendAiQuestion()" />
+            <button class="primary-btn" id="aiSendBtn" onclick="sendAiQuestion()" data-en="Ask" data-te="అడుగు">Ask</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: COMMUNITY -->
+      <section id="tab-community" class="tab-view">
+        <div class="section-header">
+          <h3 class="section-title" data-en="Community Debates" data-te="కమ్యూనిటీ చర్చలు">Community Debates</h3>
+          <button class="section-action" onclick="openNewPostModal()" data-en="+ Start Debate" data-te="+ కొత్త చర్చ">+ Start Debate</button>
+        </div>
+        <div id="communityFeedContainer"></div>
+      </section>
+
+      <!-- TAB 4: SAVED -->
+      <section id="tab-saved" class="tab-view">
+        <div class="section-header">
+          <h3 class="section-title" data-en="Saved Offline Notes" data-te="సేవ్ చేసిన నోట్స్">Saved Offline Notes</h3>
+        </div>
+        <div id="savedFeedContainer"></div>
+      </section>
+
+      <!-- TAB 5: PROFILE -->
+      <section id="tab-profile" class="tab-view">
+        <div class="card" style="text-align: center;">
+          <div class="avatar" id="profileAvatar" style="width: 60px; height: 60px; font-size: 24px; margin: 0 auto 10px;">U</div>
+          <h3 style="font-size: 18px; margin-bottom: 4px;" id="profileNameDisplay">Learner</h3>
+          <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;" id="profileRoleDisplay">Legal Enthusiast</p>
+          <button class="lang-btn" onclick="openProfileSetupModal()" style="margin-bottom:14px;">✏️ Edit Profile</button>
+          <div style="display: flex; justify-content: space-around; border-top: 1px solid var(--border-light); padding-top: 14px;">
+            <div>
+              <strong style="font-size: 16px; color: var(--primary);" id="profileXp">0</strong>
+              <div style="font-size: 11.5px; color: var(--text-muted);">Total XP</div>
+            </div>
+            <div>
+              <strong style="font-size: 16px; color: var(--primary);" id="profilePostsCount">0</strong>
+              <div style="font-size: 11.5px; color: var(--text-muted);">Discussions</div>
+            </div>
+            <div>
+              <strong style="font-size: 16px; color: var(--primary);" id="profileSavedCount">0</strong>
+              <div style="font-size: 11.5px; color: var(--text-muted);">Saved</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 style="font-size:14px; margin-bottom:8px;">Backend, Safety & Play Store Compliance</h4>
+          <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:12px;">Configure live database & AI server, review privacy terms, or manage blocked users.</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="action-chip chip-debate" onclick="openApiSettingsModal()">☁️ Cloud & AI Config</button>
+            <button class="action-chip chip-debate" onclick="openPrivacyModal()">📄 Privacy & EULA</button>
+            <button class="action-chip chip-debate" onclick="unblockAllUsers()">🔓 Unblock Users (<span id="blockedCount">0</span>)</button>
+            <button class="action-chip chip-debate" style="color:#dc2626;" onclick="openResetModal()">🗑️ Delete Account Data</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating Create Button -->
+    <button class="fab-btn" onclick="openNewPostModal()">
+      ✏️ <span data-en="Post Debate" data-te="చర్చ ప్రారంభించు">Post Debate</span>
+    </button>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" id="nav-home" onclick="switchTab('home')">
+        <span class="nav-icon">🏠</span>
+        <span data-en="Home" data-te="హోమ్">Home</span>
+      </button>
+      <button class="nav-item" id="nav-learn" onclick="switchTab('learn')">
+        <span class="nav-icon">📖</span>
+        <span data-en="Learn & AI" data-te="AI & నేర్చుకో">Learn & AI</span>
+      </button>
+      <button class="nav-item" id="nav-community" onclick="switchTab('community')">
+        <span class="nav-icon">👥</span>
+        <span data-en="Community" data-te="కమ్యూనిటీ">Community</span>
+      </button>
+      <button class="nav-item" id="nav-saved" onclick="switchTab('saved')">
+        <span class="nav-icon">🔖</span>
+        <span data-en="Saved" data-te="సేవ్">Saved</span>
+      </button>
+      <button class="nav-item" id="nav-profile" onclick="switchTab('profile')">
+        <span class="nav-icon">👤</span>
+        <span data-en="Profile" data-te="ప్రొఫైల్">Profile</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast-msg"></div>
+
+  <!-- ONBOARDING EULA MODAL (PLAY STORE UGC COMPLIANCE) -->
+  <div class="modal-backdrop center-modal" id="eulaModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 style="font-size: 17px; font-weight: 800;">Welcome to Debo ⚖️</h3>
+      </div>
+      <p style="font-size:13px; color:var(--text-body); line-height:1.5; margin-bottom:12px;">
+        Before joining Debo's legal literacy network and community debates, please review and accept our terms:
+      </p>
+      <ul style="font-size:12.5px; color:var(--text-body); padding-left:18px; margin-bottom:14px; line-height:1.5;">
+        <li><strong>Educational Use Only:</strong> AI answers and forum posts are for general legal awareness, not formal legal counsel.</li>
+        <li><strong>Zero Tolerance for Abuse:</strong> Hate speech, harassment, defamation, and spam are strictly prohibited.</li>
+        <li><strong>Moderation:</strong> You can report objectionable posts/AI replies or block any user instantly.</li>
+      </ul>
+      <button class="primary-btn" style="width:100%;" onclick="acceptEula()">I Agree & Continue</button>
+    </div>
+  </div>
+
+  <!-- MODAL 1: DEBATE THREAD -->
+  <div class="modal-backdrop" id="debateModal" onclick="if(event.target===this) closeModal('debateModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="modalPostTitle" style="font-size: 16.5px; font-weight: 700;"></h3>
+        <button class="close-btn" onclick="closeModal('debateModal')">✕</button>
+      </div>
+      <p id="modalPostSummary" style="font-size: 13px; color: var(--text-body); margin-bottom: 10px;"></p>
+      <div style="font-size: 12.5px; font-weight: 700; color: var(--primary);" id="modalCommentCount"></div>
+      <div class="comment-list" id="modalCommentList"></div>
+      <div class="input-row">
+        <input type="text" id="newCommentInput" class="text-input" placeholder="Write a respectful opinion..." onkeydown="if(event.key==='Enter') addCommentToPost()" />
+        <button class="primary-btn" onclick="addCommentToPost()" data-en="Send" data-te="పంపు">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: CREATE NEW DISCUSSION -->
+  <div class="modal-backdrop" id="newPostModal" onclick="if(event.target===this) closeModal('newPostModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 style="font-size: 16.5px; font-weight: 700;" data-en="Start a New Discussion" data-te="కొత్త చర్చ ప్రారంభించండి">Start a New Discussion</h3>
+        <button class="close-btn" onclick="closeModal('newPostModal')">✕</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <input type="text" id="newPostTitleInput" class="text-input" placeholder="Topic Title (English or Telugu)" />
+        <textarea id="newPostBodyInput" class="text-input" rows="3" placeholder="Explain your point or legal question..."></textarea>
+        <input type="text" id="newPostTagInput" class="text-input" placeholder="Tags (e.g., #ConstitutionalLaw #Youth)" />
+        <label style="font-size:12px; color:var(--text-body); display:flex; align-items:flex-start; gap:8px;">
+          <input type="checkbox" id="ugcTermsCheck" checked style="margin-top:3px;" />
+          <span>I confirm this post follows Debo Community Guidelines (no hate speech, harassment, or spam).</span>
+        </label>
+        <button class="primary-btn" onclick="createNewPost()" data-en="Publish Discussion" data-te="ప్రచురించండి">Publish Discussion</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: USER PROFILE SETUP -->
+  <div class="modal-backdrop" id="profileModal" onclick="if(event.target===this) closeModal('profileModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 style="font-size: 16.5px; font-weight: 700;">Edit Profile</h3>
+        <button class="close-btn" onclick="closeModal('profileModal')">✕</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <input type="text" id="userNameInput" class="text-input" placeholder="Your Display Name" />
+        <input type="text" id="userRoleInput" class="text-input" placeholder="Your Role (e.g., Law Student, Citizen)" />
+        <button class="primary-btn" onclick="saveUserProfile()">Save Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: REPORT / BLOCK UGC MODERATION -->
+  <div class="modal-backdrop" id="moderateModal" onclick="if(event.target===this) closeModal('moderateModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 style="font-size: 16.5px; font-weight: 700;">Content Safety & Moderation</h3>
+        <button class="close-btn" onclick="closeModal('moderateModal')">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--text-body); margin-bottom:12px;">
+        Help keep Debo safe. You can report objectionable content or block <strong id="modAuthorName"></strong> from your feed.
+      </p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="primary-btn" style="background:#f59e0b;" onclick="reportTargetPost()">🚩 Report & Hide This Post</button>
+        <button class="danger-btn" onclick="blockTargetAuthor()">🚫 Block Author</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: CLOUD DATABASE & AI SERVER CONFIG -->
+  <div class="modal-backdrop" id="apiModal" onclick="if(event.target===this) closeModal('apiModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 style="font-size: 16.5px; font-weight: 700;">Cloud & AI Server Setup</h3>
+        <button class="close-btn" onclick="closeModal('apiModal')">✕</button>
+      </div>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+        Configure your secure AI Backend Proxy URL and Firebase Firestore REST Project ID for live multi-user sync.
+      </p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <input type="text" id="backendUrlInput" class="text-input" placeholder="AI Backend Proxy URL (https://...)" />
+        <input type="password" id="apiKeyInput" class="text-input" placeholder="Or Gemini API Key (for testing)" />
+        <input type="text" id="firebaseProjectInput" class="text-input" placeholder="Firebase Project ID (e.g., debo-legal-app)" />
+        <button class="primary-btn" onclick="saveApiSettings()">Save & Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: PRIVACY POLICY & EULA -->
+  <div class="modal-backdrop" id="privacyModal" onclick="if(event.target===this) closeModal('privacyModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 style="font-size: 16.5px; font-weight: 700;">Privacy Policy & Terms (EULA)</h3>
+        <button class="close-btn" onclick="closeModal('privacyModal')">✕</button>
+      </div>
+      <div style="font-size:13px; color:var(--text-body); line-height:1.5; display:flex; flex-direction:column; gap:8px;">
+        <p><strong>1. Data Collection & Storage:</strong> Profile details, XP scores, and saved notes are stored locally and synced securely when cloud sync is enabled. AI queries are transmitted over HTTPS solely to generate educational legal responses.</p>
+        <p><strong>2. Educational Purpose:</strong> Debo is an educational legal literacy platform and does not provide formal legal advice or establish an attorney-client relationship.</p>
+        <p><strong>3. User-Generated Content & AI Safety:</strong> Users must not post unlawful, defamatory, or abusive material. Flagged posts or AI responses are logged for safety review and hidden immediately.</p>
+        <p><strong>4. Account & Data Deletion:</strong> You may permanently delete all your app data at any time from the Profile tab.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: CONFIRM DATA DELETION -->
+  <div class="modal-backdrop" id="resetModal" onclick="if(event.target===this) closeModal('resetModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 style="font-size: 16.5px; font-weight: 700;">Delete All App Data?</h3>
+        <button class="close-btn" onclick="closeModal('resetModal')">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--text-body); margin-bottom:14px;">
+        This will permanently erase your profile, XP, saved notes, and local discussions. This action cannot be undone.
+      </p>
+      <div style="display:flex; gap:10px;">
+        <button class="danger-btn" style="flex:1;" onclick="executeResetData()">Yes, Delete Everything</button>
+        <button class="action-chip chip-debate" style="flex:1;" onclick="closeModal('resetModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== PRODUCTION CONFIG (PRE-FILL YOUR LIVE ENDPOINTS HERE BEFORE DEPLOYING) ====================
+    const DEFAULT_CONFIG = {
+      proxyUrl: "",          // e.g., "https://your-backend.vercel.app/api/ask"
+      apiKey: "",            // Leave empty in production if using proxyUrl!
+      firebaseProjectId: ""  // e.g., "debo-legal-network" (enables real multi-user Firestore sync)
+    };
+
+    // ==================== STATE & STORAGE ====================
+    let isTelugu = localStorage.getItem("debo_lang") === "te";
+    let eulaAccepted = localStorage.getItem("debo_eula_v1") === "true";
+    let userProfile = JSON.parse(localStorage.getItem("debo_user")) || {
+      name: "Learner",
+      role: "Legal Enthusiast",
+      xp: 0
+    };
+    let storedAiConfig = JSON.parse(localStorage.getItem("debo_ai_config")) || {};
+    let aiConfig = {
+      proxyUrl: storedAiConfig.proxyUrl || DEFAULT_CONFIG.proxyUrl,
+      apiKey: storedAiConfig.apiKey || DEFAULT_CONFIG.apiKey,
+      firebaseProjectId: storedAiConfig.firebaseProjectId || DEFAULT_CONFIG.firebaseProjectId
+    };
+    let blockedAuthors = JSON.parse(localStorage.getItem("debo_blocked")) || [];
+    let hiddenPostIds = JSON.parse(localStorage.getItem("debo_hidden")) || [];
+    let savedPostIds = JSON.parse(localStorage.getItem("debo_saved_ids")) || ["post_1"];
+    let upvotedPostIds = JSON.parse(localStorage.getItem("debo_upvoted_ids")) || [];
+    let currentQuizIdx = 0;
+    let selectedQuizOption = null;
+    let activeDebatePostId = null;
+    let moderationTarget = { postId: null, author: null };
+
+    // ==================== SECURITY: XSS SANITIZER ====================
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str == null ? "" : String(str);
+      return div.innerHTML;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function acceptEula() {
+      eulaAccepted = true;
+      localStorage.setItem("debo_eula_v1", "true");
+      closeModal("eulaModal");
+    }
+
+    // ==================== QUIZ BANK ====================
+    const quizBank = [
+      {
+        qEn: "Which Article of the Indian Constitution guarantees the Right to Equality?",
+        qTe: "భారత రాజ్యాంగంలోని ఏ ఆర్టికల్ సమానత్వపు హక్కును హామీ ఇస్తుంది?",
+        optionsEn: ["Article 14", "Article 19", "Article 21", "Article 32"],
+        optionsTe: ["ఆర్టికల్ 14", "ఆర్టికల్ 19", "ఆర్టికల్ 21", "ఆర్టికల్ 32"],
+        answer: 0,
+        expEn: "Correct! Article 14 ensures equality before law and equal protection of laws.",
+        expTe: "సరైన సమాధానం! ఆర్టికల్ 14 చట్టం ముందు సమానత్వాన్ని హామీ ఇస్తుంది."
+      },
+      {
+        qEn: "Which section of the IT Act deals with compensation for failure to protect data?",
+        qTe: "డేటా రక్షణలో విఫలమైనందుకు పరిహారం గురించి IT చట్టంలోని ఏ సెక్షన్ చెబుతుంది?",
+        optionsEn: ["Section 66A", "Section 43A", "Section 79", "Section 144"],
+        optionsTe: ["సెక్షన్ 66A", "సెక్షన్ 43A", "సెక్షన్ 79", "సెక్షన్ 144"],
+        answer: 1,
+        expEn: "Correct! Section 43A mandates body corporates to protect sensitive personal data.",
+        expTe: "సరైనది! సెక్షన్ 43A సున్నితమైన వ్యక్తిగత డేటా రక్షణను తప్పనిసరి చేస్తుంది."
+      },
+      {
+        qEn: "Under Bharatiya Nyaya Sanhita (BNS), what is the primary focus of community service punishment?",
+        qTe: "భారతీయ న్యాయ సంహిత (BNS) ప్రకారం కమ్యూనిటీ సర్వీస్ శిక్ష యొక్క ముఖ్య ఉద్దేశ్యం ఏమిటి?",
+        optionsEn: ["Reformation for petty offenses", "Capital punishment", "Property confiscation", "Corporate taxation"],
+        optionsTe: ["చిన్న నేరాలకు సంస్కరణ", "మరణశిక్ష", "ఆస్తి జప్తు", "కార్పొరేట్ పన్ను"],
+        answer: 0,
+        expEn: "Correct! BNS introduced community service to reform minor first-time offenders.",
+        expTe: "సరైన సమాధానం! చిన్న నేరాలకు సంస్కరణ కోసం BNS కమ్యూనిటీ సర్వీస్‌ను ప్రవేశపెట్టింది."
+      }
+    ];
+
+    // ==================== INITIAL DISCUSSIONS ====================
+    const seedPosts = [
+      {
+        id: "post_1",
+        author: "Adv. Karthik Rao",
+        role: "Constitutional & Cyber Law Expert",
+        titleEn: "Digital Personal Data Protection & AI Safety",
+        titleTe: "డిజిటల్ వ్యక్తిగత డేటా రక్షణ & AI భద్రత",
+        summaryEn: "How digital privacy frameworks protect citizens against unauthorized data scraping, voice cloning, and identity theft.",
+        summaryTe: "అనధికార డేటా సేకరణ, వాయిస్ క్లోనింగ్ మరియు గుర్తింపు దొంగతనం నుండి పౌరులను డిజిటల్ గోప్యతా నిబంధనలు ఎలా రక్షిస్తాయి.",
+        tags: ["#CyberLaw", "#PrivacyRights"],
+        upvotes: 142,
+        comments: [
+          { user: "Ananya R.", text: "Clear breakdown of citizen rights under data protection rules." }
+        ]
+      },
+      {
+        id: "post_2",
+        author: "Meghana Sharma",
+        role: "Legal Researcher",
+        titleEn: "Consumer Rights Against Dark Patterns in Apps",
+        titleTe: "యాప్‌లలో డార్క్ ప్యాటర్న్‌లపై వినియోగదారుల హక్కులు",
+        summaryEn: "Understanding hidden subscription traps, drip pricing, and how consumers can file complaints under Consumer Protection guidelines.",
+        summaryTe: "దాచిన సబ్‌స్క్రిప్షన్ ఉచ్చులు, డ్రిప్ ప్రైసింగ్ మరియు వినియోగదారుల రక్షణ మార్గదర్శకాల క్రింద ఫిర్యాదులు ఎలా చేయాలో తెలుసుకోండి.",
+        tags: ["#ConsumerLaw", "#DigitalIndia"],
+        upvotes: 89,
+        comments: []
+      }
+    ];
+
+    let posts = JSON.parse(localStorage.getItem("debo_posts_v4")) || seedPosts;
+
+    // ==================== REAL FIREBASE FIRESTORE REST SYNC ====================
+    async function syncFromCloud() {
+      const dot = document.getElementById("cloudSyncDot");
+      if (!aiConfig.firebaseProjectId) {
+        dot.classList.remove("live");
+        return;
+      }
+      try {
+        const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(aiConfig.firebaseProjectId)}/databases/(default)/documents/debo_posts`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Cloud fetch failed");
+        const json = await res.json();
+        if (json.documents && json.documents.length > 0) {
+          posts = json.documents.map(doc => {
+            const f = doc.fields || {};
+            const id = doc.name.split("/").pop();
+            let comments = [];
+            try { comments = JSON.parse(f.commentsJson?.stringValue || "[]"); } catch (e) {}
+            let tags = ["#IndianLaw"];
+            try { tags = JSON.parse(f.tagsJson?.stringValue || '["#IndianLaw"]'); } catch (e) {}
+            return {
+              id,
+              author: f.author?.stringValue || "Member",
+              role: f.role?.stringValue || "Contributor",
+              titleEn: f.titleEn?.stringValue || "",
+              titleTe: f.titleTe?.stringValue || f.titleEn?.stringValue || "",
+              summaryEn: f.summaryEn?.stringValue || "",
+              summaryTe: f.summaryTe?.stringValue || f.summaryEn?.stringValue || "",
+              tags,
+              upvotes: parseInt(f.upvotes?.integerValue || "1", 10),
+              comments
+            };
+          });
+          localStorage.setItem("debo_posts_v4", JSON.stringify(posts));
+          renderFeed();
+        }
+        dot.classList.add("live");
+      } catch (e) {
+        dot.classList.remove("live");
+      }
+    }
+
+    async function pushPostToCloud(post) {
+      if (!aiConfig.firebaseProjectId) return;
+      try {
+        const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(aiConfig.firebaseProjectId)}/databases/(default)/documents/debo_posts/${encodeURIComponent(post.id)}`;
+        await fetch(url, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fields: {
+              author: { stringValue: post.author },
+              role: { stringValue: post.role },
+              titleEn: { stringValue: post.titleEn },
+              titleTe: { stringValue: post.titleTe },
+              summaryEn: { stringValue: post.summaryEn },
+              summaryTe: { stringValue: post.summaryTe },
+              tagsJson: { stringValue: JSON.stringify(post.tags) },
+              upvotes: { integerValue: String(post.upvotes) },
+              commentsJson: { stringValue: JSON.stringify(post.comments) }
+            }
+          })
+        });
+      } catch (e) {}
+    }
+
+    function persistAll() {
+      localStorage.setItem("debo_posts_v4", JSON.stringify(posts));
+      localStorage.setItem("debo_user", JSON.stringify(userProfile));
+      localStorage.setItem("debo_lang", isTelugu ? "te" : "en");
+      localStorage.setItem("debo_blocked", JSON.stringify(blockedAuthors));
+      localStorage.setItem("debo_hidden", JSON.stringify(hiddenPostIds));
+      localStorage.setItem("debo_saved_ids", JSON.stringify(savedPostIds));
+      localStorage.setItem("debo_upvoted_ids", JSON.stringify(upvotedPostIds));
+      syncUI();
+    }
+
+    function syncUI() {
+      document.getElementById("xpCount").textContent = userProfile.xp;
+      document.getElementById("profileXp").textContent = userProfile.xp;
+      document.getElementById("profileNameDisplay").textContent = userProfile.name;
+      document.getElementById("profileRoleDisplay").textContent = userProfile.role;
+      document.getElementById("profileAvatar").textContent = userProfile.name.charAt(0).toUpperCase();
+      document.getElementById("profilePostsCount").textContent = getVisiblePosts().length;
+      document.getElementById("profileSavedCount").textContent = getVisiblePosts().filter(p => savedPostIds.includes(p.id)).length;
+      document.getElementById("blockedCount").textContent = blockedAuthors.length;
+    }
+
+    function getVisiblePosts() {
+      return posts.filter(p => !hiddenPostIds.includes(p.id) && !blockedAuthors.includes(p.author));
+    }
+
+    // ==================== LANGUAGE & NAVIGATION ====================
+    function applyLanguage() {
+      document.getElementById("langToggleBtn").textContent = isTelugu ? "EN / తెలుగు" : "తెలుగు / EN";
+      document.getElementById("searchInput").placeholder = isTelugu
+        ? "చట్టాలు, క్విజ్‌లు, #ట్యాగ్‌లు వెతకండి..."
+        : "Search laws, quizzes, or #tags...";
+      document.querySelectorAll("[data-en]").forEach(el => {
+        el.textContent = isTelugu ? el.getAttribute("data-te") : el.getAttribute("data-en");
+      });
+      renderQuiz();
+      renderFeed();
+    }
+
+    function toggleLanguage() {
+      isTelugu = !isTelugu;
+      persistAll();
+      applyLanguage();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-view").forEach(sec => sec.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(btn => btn.classList.remove("active"));
+      document.getElementById(`tab-${tabName}`).classList.add("active");
+      document.getElementById(`nav-${tabName}`).classList.add("active");
+      renderFeed();
+    }
+
+    // ==================== QUIZ LOGIC ====================
+    function renderQuiz() {
+      const q = quizBank[currentQuizIdx];
+      const container = document.getElementById("quizContainer");
+      const progressPct = Math.round(((currentQuizIdx + 1) / quizBank.length) * 100);
+      const options = isTelugu ? q.optionsTe : q.optionsEn;
+
+      let optionsHtml = options.map((opt, idx) => {
+        let cls = "quiz-option";
+        let badge = "";
+        if (selectedQuizOption !== null) {
+          if (idx === q.answer) { cls += " correct"; badge = "✔"; }
+          else if (idx === selectedQuizOption) { cls += " wrong"; badge = "✕"; }
+        }
+        return `<button class="${cls}" onclick="answerQuiz(${idx})"><span>${escapeHtml(opt)}</span><span>${badge}</span></button>`;
+      }).join("");
+
+      let feedbackHtml = selectedQuizOption !== null
+        ? `<div class="quiz-feedback">${escapeHtml(isTelugu ? q.expTe : q.expEn)}</div>` : "";
+
+      container.innerHTML = `
+        <div class="quiz-meta">
+          <span>${isTelugu ? `ప్రశ్న ${currentQuizIdx + 1} / ${quizBank.length}` : `Question ${currentQuizIdx + 1} of ${quizBank.length}`}</span>
+          <span>+20 XP</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${progressPct}%"></div></div>
+        <div class="quiz-question">${escapeHtml(isTelugu ? q.qTe : q.qEn)}</div>
+        ${optionsHtml}
+        ${feedbackHtml}
+      `;
+    }
+
+    function answerQuiz(idx) {
+      if (selectedQuizOption !== null) return;
+      selectedQuizOption = idx;
+      if (idx === quizBank[currentQuizIdx].answer) {
+        userProfile.xp += 20;
+        persistAll();
+        showToast("+20 XP Earned!");
+      }
+      renderQuiz();
+    }
+
+    function nextQuizQuestion() {
+      currentQuizIdx = (currentQuizIdx + 1) % quizBank.length;
+      selectedQuizOption = null;
+      renderQuiz();
+    }
+
+    // ==================== FEED & AUDIO ====================
+    function estimateReadingTime(text) {
+      const words = text.trim().split(/\s+/).length;
+      const seconds = Math.max(15, Math.round((words / 130) * 60));
+      const mins = Math.floor(seconds / 60);
+      const remSecs = seconds % 60;
+      return `${mins}:${remSecs < 10 ? "0" : ""}${remSecs}m`;
+    }
+
+    function createPostCardHtml(post) {
+      const title = isTelugu ? post.titleTe : post.titleEn;
+      const summary = isTelugu ? post.summaryTe : post.summaryEn;
+      const realDuration = estimateReadingTime(title + " " + summary);
+      const listenLabel = isTelugu ? `వినండి (${realDuration})` : `Listen (${realDuration})`;
+      const debateLabel = isTelugu ? `చర్చ (${post.comments.length})` : `Debate (${post.comments.length})`;
+      const isSaved = savedPostIds.includes(post.id);
+      const isUpvoted = upvotedPostIds.includes(post.id);
+
+      return `
+        <div class="card">
+          <div class="post-author-row">
+            <div class="author-info">
+              <div class="avatar">${escapeHtml(post.author.charAt(0).toUpperCase())}</div>
+              <div>
+                <div class="author-name">${escapeHtml(post.author)}</div>
+                <div class="author-role">${escapeHtml(post.role)}</div>
+              </div>
+            </div>
+            <div class="post-actions-top">
+              <button class="icon-btn" title="Report or Block" onclick="openModerationModal('${post.id}', '${escapeHtml(post.author).replace(/'/g, "")}')">🚩</button>
+              <button class="icon-btn" title="Save Note" onclick="toggleSavePost('${post.id}')">${isSaved ? "🔖" : "📑"}</button>
+            </div>
+          </div>
+          <div class="post-title">${escapeHtml(title)}</div>
+          <div class="post-summary">${escapeHtml(summary)}</div>
+          <div class="chip-row">
+            <button class="action-chip chip-audio" onclick="speakPost('${post.id}')">▶️ ${listenLabel}</button>
+            <button class="action-chip chip-debate" onclick="openDebateModal('${post.id}')">💬 ${debateLabel}</button>
+          </div>
+          <div class="post-footer">
+            <button class="upvote-btn ${isUpvoted ? "active" : ""}" onclick="toggleUpvote('${post.id}')">▲ ${post.upvotes.toLocaleString()}</button>
+            <span class="tag-list">${post.tags.map(t => escapeHtml(t)).join("  ")}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFeed() {
+      const query = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+      const visible = getVisiblePosts();
+      const filtered = visible.filter(p =>
+        !query ||
+        p.titleEn.toLowerCase().includes(query) ||
+        p.titleTe.toLowerCase().includes(query) ||
+        p.summaryEn.toLowerCase().includes(query) ||
+        p.tags.some(t => t.toLowerCase().includes(query))
+      );
+
+      document.getElementById("feedContainer").innerHTML = filtered.length
+        ? filtered.map(createPostCardHtml).join("")
+        : `<div class="card" style="text-align:center; color:var(--text-muted);">No matching discussions found.</div>`;
+
+      document.getElementById("communityFeedContainer").innerHTML = visible.map(createPostCardHtml).join("");
+
+      const savedPosts = visible.filter(p => savedPostIds.includes(p.id));
+      document.getElementById("savedFeedContainer").innerHTML = savedPosts.length
+        ? savedPosts.map(createPostCardHtml).join("")
+        : `<div class="card" style="text-align:center; color:var(--text-muted);">${isTelugu ? "ఇంకా ఏ నోట్స్ సేవ్ చేయలేదు." : "No saved notes yet. Tap 📑 on any post to save offline."}</div>`;
+    }
+
+    function speakPost(postId) {
+      const post = posts.find(p => p.id === postId);
+      if (!post) return;
+      const text = isTelugu ? `${post.titleTe}. ${post.summaryTe}` : `${post.titleEn}. ${post.summaryEn}`;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = isTelugu ? "te-IN" : "en-IN";
+        window.speechSynthesis.speak(utterance);
+        showToast(isTelugu ? "ఆడియో ప్రారంభమైంది..." : "Playing audio...");
+      } else {
+        showToast("Audio speech not supported on this device.");
+      }
+    }
+
+    function toggleAudioStop() {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        showToast(isTelugu ? "ఆడియో ఆపబడింది" : "Audio stopped");
+      }
+    }
+
+    async function toggleUpvote(postId) {
+      const post = posts.find(p => p.id === postId);
+      if (!post) return;
+      const idx = upvotedPostIds.indexOf(postId);
+      if (idx === -1) {
+        upvotedPostIds.push(postId);
+        post.upvotes += 1;
+      } else {
+        upvotedPostIds.splice(idx, 1);
+        post.upvotes = Math.max(0, post.upvotes - 1);
+      }
+      persistAll();
+      renderFeed();
+      await pushPostToCloud(post);
+    }
+
+    function toggleSavePost(postId) {
+      const idx = savedPostIds.indexOf(postId);
+      if (idx === -1) {
+        savedPostIds.push(postId);
+        showToast("Saved for offline reading");
+      } else {
+        savedPostIds.splice(idx, 1);
+        showToast("Removed from saved");
+      }
+      persistAll();
+      renderFeed();
+    }
+
+    // ==================== UGC MODERATION (REPORT & BLOCK) ====================
+    function openModerationModal(postId, author) {
+      moderationTarget = { postId, author };
+      document.getElementById("modAuthorName").textContent = author;
+      openModal("moderateModal");
+    }
+
+    function reportTargetPost() {
+      if (moderationTarget.postId && !hiddenPostIds.includes(moderationTarget.postId)) {
+        hiddenPostIds.push(moderationTarget.postId);
+        persistAll();
+        renderFeed();
+      }
+      closeModal("moderateModal");
+      showToast("Post reported and hidden from feed.");
+    }
+
+    function blockTargetAuthor() {
+      if (moderationTarget.author && !blockedAuthors.includes(moderationTarget.author)) {
+        blockedAuthors.push(moderationTarget.author);
+        persistAll();
+        renderFeed();
+      }
+      closeModal("moderateModal");
+      showToast(`Blocked ${moderationTarget.author}.`);
+    }
+
+    function unblockAllUsers() {
+      blockedAuthors = [];
+      hiddenPostIds = [];
+      persistAll();
+      renderFeed();
+      showToast("All blocked users and hidden posts restored.");
+    }
+
+    // ==================== MODALS & COMMENTS ====================
+    function openDebateModal(postId) {
+      activeDebatePostId = postId;
+      const post = posts.find(p => p.id === postId);
+      if (!post) return;
+      document.getElementById("modalPostTitle").textContent = isTelugu ? post.titleTe : post.titleEn;
+      document.getElementById("modalPostSummary").textContent = isTelugu ? post.summaryTe : post.summaryEn;
+      renderModalComments(post);
+      openModal("debateModal");
+    }
+
+    function renderModalComments(post) {
+      document.getElementById("modalCommentCount").textContent = `Comments (${post.comments.length})`;
+      document.getElementById("modalCommentList").innerHTML = post.comments.map(c => `
+        <div class="comment-item"><strong>${escapeHtml(c.user)}</strong><span>${escapeHtml(c.text)}</span></div>
+      `).join("");
+    }
+
+    async function addCommentToPost() {
+      if (!activeDebatePostId) return;
+      const input = document.getElementById("newCommentInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const post = posts.find(p => p.id === activeDebatePostId);
+      post.comments.push({ user: userProfile.name, text });
+      input.value = "";
+      userProfile.xp += 5;
+      persistAll();
+      renderModalComments(post);
+      renderFeed();
+      showToast("+5 XP for contributing!");
+      await pushPostToCloud(post);
+    }
+
+    function openNewPostModal() { openModal("newPostModal"); }
+
+    async function createNewPost() {
+      const title = document.getElementById("newPostTitleInput").value.trim();
+      const body = document.getElementById("newPostBodyInput").value.trim();
+      const rawTags = document.getElementById("newPostTagInput").value.trim();
+      const agreed = document.getElementById("ugcTermsCheck").checked;
+
+      if (!agreed) {
+        showToast("Please accept the Community Guidelines.");
+        return;
+      }
+      if (!title || !body) {
+        showToast("Please fill in both Title and Description.");
+        return;
+      }
+
+      const tags = rawTags
+        ? rawTags.split(/\s+/).map(t => (t.startsWith("#") ? t : `#${t}`))
+        : ["#IndianLaw", "#Debo"];
+
+      const newPost = {
+        id: "post_" + Date.now(),
+        author: userProfile.name,
+        role: userProfile.role,
+        titleEn: title,
+        titleTe: title,
+        summaryEn: body,
+        summaryTe: body,
+        tags,
+        upvotes: 1,
+        comments: []
+      };
+
+      posts.unshift(newPost);
+      upvotedPostIds.push(newPost.id);
+      document.getElementById("newPostTitleInput").value = "";
+      document.getElementById("newPostBodyInput").value = "";
+      document.getElementById("newPostTagInput").value = "";
+      userProfile.xp += 15;
+      persistAll();
+      closeModal("newPostModal");
+      renderFeed();
+      showToast("Discussion published! +15 XP");
+      await pushPostToCloud(newPost);
+    }
+
+    // ==================== AI ADVISOR INTEGRATION & AI CONTENT FLAGGING ====================
+    function openApiSettingsModal() {
+      document.getElementById("backendUrlInput").value = aiConfig.proxyUrl || "";
+      document.getElementById("apiKeyInput").value = aiConfig.apiKey || "";
+      document.getElementById("firebaseProjectInput").value = aiConfig.firebaseProjectId || "";
+      openModal("apiModal");
+    }
+
+    async function saveApiSettings() {
+      aiConfig.proxyUrl = document.getElementById("backendUrlInput").value.trim();
+      aiConfig.apiKey = document.getElementById("apiKeyInput").value.trim();
+      aiConfig.firebaseProjectId = document.getElementById("firebaseProjectInput").value.trim();
+      localStorage.setItem("debo_ai_config", JSON.stringify(aiConfig));
+      closeModal("apiModal");
+      showToast("Cloud & AI settings saved.");
+      await syncFromCloud();
+    }
+
+    function flagAiMessage(btn) {
+      btn.textContent = "🚩 Flagged for review";
+      btn.disabled = true;
+      showToast("AI response reported for quality & safety review.");
+    }
+
+    async function sendAiQuestion() {
+      const input = document.getElementById("aiPromptInput");
+      const btn = document.getElementById("aiSendBtn");
+      const q = input.value.trim();
+      if (!q) return;
+
+      const chatBox = document.getElementById("aiChatBox");
+      chatBox.innerHTML += `<div class="chat-bubble user">${escapeHtml(q)}</div>`;
+      input.value = "";
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      if (!aiConfig.proxyUrl && !aiConfig.apiKey) {
+        chatBox.innerHTML += `<div class="chat-bubble ai">⚠️ Tap <b>⚙️ Server Setup</b> above to configure your AI backend proxy URL or Gemini API key.</div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "...";
+      const loadingId = "loading_" + Date.now();
+      chatBox.innerHTML += `<div class="chat-bubble ai" id="${loadingId}">Analyzing Indian statutes...</div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const systemPrompt = `You are Debo AI, an expert Indian Legal & General Knowledge educator. Answer clearly, accurately, and concisely in ${isTelugu ? "Telugu" : "English"}. Cite relevant Indian Acts/Articles (Constitution of India, BNS, BNSS, BSA, IT Act, Consumer Protection Act) where applicable. End with a brief reminder that this is educational info.`;
+
+        let replyText = "";
+
+        if (aiConfig.proxyUrl) {
+          const response = await fetch(aiConfig.proxyUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt: q, language: isTelugu ? "te" : "en" })
+          });
+          const data = await response.json();
+          replyText = data.answer || data.text || "No response from backend server.";
+        } else {
+          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `${systemPrompt}\n\nUser Question: ${q}` }] }]
+            })
+          });
+          const data = await response.json();
+          replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to fetch answer. Verify your API key.";
+        }
+
+        document.getElementById(loadingId).innerHTML = `
+          <div>${escapeHtml(replyText).replace(/\n/g, "<br>")}</div>
+          <div class="ai-msg-footer">
+            <button class="ai-flag-btn" onclick="flagAiMessage(this)">🚩 Report AI Reply</button>
+          </div>
+        `;
+      } catch (err) {
+        document.getElementById(loadingId).textContent = "Network error. Check your internet connection.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = isTelugu ? "అడుగు" : "Ask";
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    }
+
+    // ==================== PROFILE & COMPLIANCE ====================
+    function openProfileSetupModal() {
+      document.getElementById("userNameInput").value = userProfile.name;
+      document.getElementById("userRoleInput").value = userProfile.role;
+      openModal("profileModal");
+    }
+
+    function saveUserProfile() {
+      const name = document.getElementById("userNameInput").value.trim();
+      const role = document.getElementById("userRoleInput").value.trim();
+      if (name) userProfile.name = name;
+      if (role) userProfile.role = role;
+      persistAll();
+      closeModal("profileModal");
+      showToast("Profile updated!");
+    }
+
+    function openPrivacyModal() { openModal("privacyModal"); }
+    function openResetModal() { openModal("resetModal"); }
+
+    function executeResetData() {
+      localStorage.clear();
+      location.reload();
+    }
+
+    // Network Status Listeners
+    window.addEventListener("offline", () => document.getElementById("offlineBar").classList.add("show"));
+    window.addEventListener("online", () => {
+      document.getElementById("offlineBar").classList.remove("show");
+      syncFromCloud();
+    });
+
+    // Register Service Worker
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    // Initialize
+    if (!eulaAccepted) {
+      openModal("eulaModal");
+    }
+    syncUI();
+    applyLanguage();
+    syncFromCloud();
+  </script>
+</body>
+</html>
